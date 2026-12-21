@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="줄넘기 대회" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M16 36c6-16 14 16 20 0s8-12 12-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M16 36c6-16 14 16 20 0s8-12 12-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>줄넘기 대회 통합 알림판 | K-Jump Rope Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button, a, select, input { touch-action: manipulation; }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .scroll-touch { -webkit-overflow-scrolling: touch; }
+    @media (max-width: 639px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+    @keyframes spin-once {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-active { animation: spin-once 0.7s linear infinite; }
+    .card-hover {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14);
+    }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+    }
+    .toast-enter {
+      animation: toastSlide 0.22s ease-out;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 safe-top">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="py-2.5 sm:py-3 flex items-center justify-between gap-2">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">줄넘기 대회 통합 알림판</h1>
+              <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+                KST 기준
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+              <span id="kstClock" class="font-semibold text-slate-700 truncate">한국시간 불러오는 중...</span>
+              <span class="hidden sm:inline text-slate-300">|</span>
+              <span id="lastCheckedText" class="hidden sm:inline truncate">마지막 확인: 초기 검증 데이터</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="hidden md:flex items-center gap-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5 text-xs text-slate-600">
+            <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-500"></i>
+            <label for="autoRefreshSelect" class="sr-only">자동 갱신 주기</label>
+            <select id="autoRefreshSelect" class="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer">
+              <option value="0">수동 갱신</option>
+              <option value="300">5분마다</option>
+              <option value="900">15분마다</option>
+              <option value="1800">30분마다</option>
+              <option value="3600">60분마다</option>
+            </select>
+            <span id="countdownBadge" class="hidden text-[11px] font-bold text-blue-600 tabular-nums ml-1"></span>
+          </div>
+
+          <button id="refreshBtn" type="button" class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl sm:rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shadow-sm shrink-0">
+            <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">공지 갱신 확인</span>
+            <span class="sm:hidden">갱신</span>
+          </button>
+
+          <button id="openAddModalBtn" type="button" class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl sm:rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer shadow-sm shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">새 공지 등록</span>
+            <span class="sm:hidden">등록</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (Desktop) -->
+      <nav class="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px" role="tablist">
+        <button data-tab="list" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          대회 통합 현황
+        </button>
+        <button data-tab="calendar" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          월간 캘린더
+        </button>
+        <button data-tab="associations" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          협회·연맹 디렉토리
+        </button>
+        <button data-tab="sync" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="rss" class="w-4 h-4"></i>
+          공지 피드·가져오기
+          <span id="newCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-6 space-y-4 sm:space-y-5">
+
+    <!-- Notice Banner (New notices detected) -->
+    <div id="newNoticeBanner" class="hidden bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 text-sm">
+        <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+        </span>
+        <span id="newNoticeBannerText" class="font-medium">새로운 대회 공지가 추가되었습니다.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="showNewOnlyBtn" type="button" class="px-3 py-1 rounded-lg bg-white text-blue-700 text-xs font-bold hover:bg-blue-50 cursor-pointer">신규 공지만 보기</button>
+        <button id="dismissNewBannerBtn" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">확인</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: 통합 현황 -->
+    <section id="tab-list" class="space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3" id="kpiGrid">
+        <button data-kpi="all" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-blue-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>전체 대회</span>
+            <i data-lucide="trophy" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div id="kpiAll" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
+        </button>
+        <button data-kpi="open" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-emerald-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-emerald-700 font-semibold">
+            <span>접수중</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="kpiOpen" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
+        </button>
+        <button data-kpi="ongoing" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-amber-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-amber-700 font-semibold">
+            <span>대회 진행중</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div id="kpiOngoing" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
+        </button>
+        <button data-kpi="upcoming" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-blue-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-blue-700 font-semibold">
+            <span>예정 대회</span>
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-blue-500"></i>
+          </div>
+          <div id="kpiUpcoming" class="text-2xl font-extrabold text-blue-600 mt-1 tabular-nums">0</div>
+        </button>
+        <button data-kpi="ended" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-slate-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>종료됨</span>
+            <i data-lucide="archive" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div id="kpiEnded" class="text-2xl font-extrabold text-slate-500 mt-1 tabular-nums">0</div>
+        </button>
+        <button data-kpi="bookmarked" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-rose-400 transition cursor-pointer shadow-xs">
+          <div class="flex items-center justify-between text-xs text-rose-600 font-semibold">
+            <span>관심 대회</span>
+            <i data-lucide="bookmark" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="kpiBookmarked" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</div>
+        </button>
+      </div>
+
+      <!-- Next Big Event Spotlight + Mini Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="spotlightCard" class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 text-white rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">월별 줄넘기 대회 분포 (2026~2027)</h2>
+              <p class="text-xs text-slate-500">현재 등록된 협회·연맹 공식 일정 기준</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">막대: 대회 수</span>
+          </div>
+          <div class="relative h-48 sm:h-52">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Control Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="대회명, 협회·연맹, 지역, 장소 검색..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="assocFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
+              <option value="all">모든 협회·연맹</option>
+            </select>
+            <select id="formatFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
+              <option value="all">모든 형식</option>
+              <option value="오프라인">오프라인</option>
+              <option value="온라인">온라인</option>
+              <option value="혼합">온·오프라인 혼합</option>
+            </select>
+            <select id="sortSelect" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
+              <option value="smart">임박순 (다가오는 대회 우선)</option>
+              <option value="regDeadline">접수 마감 임박순</option>
+              <option value="dateAsc">날짜 오름차순</option>
+              <option value="dateDesc">날짜 내림차순</option>
+              <option value="noticeDesc">최신 공지 등록순</option>
+            </select>
+            <div class="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-50">
+              <button id="viewCardBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                카드
+              </button>
+              <button id="viewTableBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                표
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-touch pb-0.5 w-full sm:w-auto sm:flex-wrap" id="statusPills">
+            <button data-status="all" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer">전체</button>
+            <button data-status="open" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">접수중</button>
+            <button data-status="ongoing" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">대회 진행중</button>
+            <button data-status="upcoming" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">예정</button>
+            <button data-status="ended" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">종료</button>
+            <button data-status="new" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">신규(NEW)</button>
+            <button data-status="bookmarked" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">관심 대회</button>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-500">
+            <span>검색 결과 <strong id="resultCount" class="text-slate-900 tabular-nums">0</strong>건</span>
+            <button id="resetFiltersBtn" type="button" class="text-blue-600 hover:underline font-semibold cursor-pointer">필터 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards View -->
+      <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <!-- Table View -->
+      <div id="tableContainer" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+              <tr>
+                <th class="px-4 py-3">상태 / D-Day</th>
+                <th class="px-4 py-3">대회명</th>
+                <th class="px-4 py-3">협회·연맹</th>
+                <th class="px-4 py-3">대회 일정</th>
+                <th class="px-4 py-3">접수 기간</th>
+                <th class="px-4 py-3">장소 / 형식</th>
+                <th class="px-4 py-3 text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+          <i data-lucide="calendar-x" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800">조건에 맞는 대회 공지가 없습니다.</h3>
+        <p class="text-xs text-slate-500 mt-1">검색어나 필터 조건을 변경하거나 새 대회 공지를 직접 등록해 보세요.</p>
+        <button id="emptyResetBtn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">전체 목록 보기</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: 월간 캘린더 -->
+    <section id="tab-calendar" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <button id="prevMonthBtn" type="button" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <h2 id="calendarTitle" class="text-lg font-extrabold text-slate-900 min-w-[130px] text-center tabular-nums">2026년 12월</h2>
+            <button id="nextMonthBtn" type="button" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button id="todayMonthBtn" type="button" class="ml-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">오늘(KST)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>접수중</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>진행중</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>예정</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>종료</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500 mb-2">
+          <div class="text-rose-500">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="text-blue-600">토</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+      </div>
+
+      <div id="selectedDayPanel" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <h3 id="selectedDayTitle" class="text-sm font-bold text-slate-900 mb-3">이 달의 대회 일정</h3>
+        <div id="selectedDayEvents" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 협회·연맹 디렉토리 -->
+    <section id="tab-associations" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">국내·국제 주요 줄넘기 협회 및 연맹</h2>
+          <p class="text-xs text-slate-500 mt-0.5">공식 홈페이지 바로가기와 현재 등록된 대회 공지 현황입니다. 협회 카드를 눌러 해당 대회만 필터링할 수 있습니다.</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tabular-nums" id="assocTotalBadge">10개 기관 등록</span>
+      </div>
+      <div id="associationsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: 공지 피드·가져오기 -->
+    <section id="tab-sync" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- External JSON Feed Sync -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i data-lucide="cloud-download" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">공개 JSON 피드 자동 갱신 연동</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                브라우저에서 각 협회 홈페이지를 직접 크롤링하는 것은 외부 사이트 보안 정책상 제한됩니다. 대신 협회 공지를 수집해 제공하는 공개 HTTPS JSON 피드 URL을 입력하면, <strong>공지 갱신 확인</strong> 시 자동으로 신규 대회를 감지·병합합니다.
+              </p>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label for="feedUrlInput" class="block text-xs font-semibold text-slate-700">JSON 피드 URL (HTTPS)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="feedUrlInput" type="url" placeholder="https://example.com/jumprope-competitions.json" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-500" />
+              <button id="saveAndSyncFeedBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer shrink-0">연동 및 즉시 확인</button>
+            </div>
+            <p id="feedStatusMsg" class="text-xs text-slate-500"></p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-700">피드 JSON 형식 예시</span>
+              <button id="copySchemaBtn" type="button" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">예시 복사</button>
+            </div>
+            <pre class="text-[11px] text-slate-600 overflow-x-auto leading-relaxed"><code>[
+  {
+    "title": "2027 전국 줄넘기 선수권대회",
+    "association": "WSRF",
+    "startDate": "2027-03-20",
+    "endDate": "2027-03-20",
+    "regStart": "2027-01-10",
+    "regEnd": "2027-02-28",
+    "location": "세종시민체육관",
+    "format": "오프라인",
+    "url": "https://www.wsrf.co.kr/comp/",
+    "noticeDate": "2026-12-22"
+  }
+]</code></pre>
+          </div>
+        </div>
+
+        <!-- Manual JSON Import / Export -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="file-json" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">JSON 붙여넣기 가져오기 · 백업</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                수집한 대회 공지 JSON 배열을 아래에 붙여넣으면 중복 여부를 확인한 뒤 신규 공지에 <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">NEW</span> 배지를 붙여 갱신합니다.
+              </p>
+            </div>
+          </div>
+          <textarea id="jsonPasteInput" rows="6" placeholder='[{"title": "...", "association": "KRSA", "startDate": "2027-04-05", "location": "세종시", "format": "오프라인", "url": "https://..."}]' class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="importJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              JSON 병합 반영
+            </button>
+            <button id="exportJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              전체 데이터 내보내기
+            </button>
+            <button id="resetDataBtn" type="button" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer ml-auto">
+              초기 검증 데이터 복원
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sync History Log -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900">갱신 확인 로그 (KST)</h3>
+          <button id="clearLogBtn" type="button" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">로그 비우기</button>
+        </div>
+        <div id="syncLogList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-6 pb-20 md:pb-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>초기 데이터는 각 협회·연맹의 공개 공지(2026-12-21 KST 확인)를 기준으로 수록되어 있습니다. 참가 전 반드시 공식 요강을 확인하세요.</span>
+      <span class="tabular-nums">시간대: Asia/Seoul (UTC+9)</span>
+    </div>
+  </footer>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 safe-bottom">
+      <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div id="detailBadges" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
+          <h3 id="detailTitle" class="text-lg font-extrabold text-slate-900 leading-snug"></h3>
+          <p id="detailAssoc" class="text-xs font-semibold text-blue-600 mt-1"></p>
+        </div>
+        <button id="closeDetailModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="detailInfoGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+        <div id="detailNotes" class="hidden bg-slate-50 rounded-xl p-3 text-xs text-slate-600 border border-slate-200"></div>
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <a id="detailOfficialLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            공식 공지·요강 보기
+          </a>
+          <button id="detailIcsBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+            일정 저장(.ics)
+          </button>
+          <button id="detailShareBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            복사
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="detailBookmarkBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-rose-600 inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="bookmark" class="w-4 h-4"></i>
+            관심 대회 저장
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="detailEditBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-blue-600 cursor-pointer">수정</button>
+            <button id="detailDeleteBtn" type="button" class="text-xs font-semibold text-rose-500 hover:text-rose-700 cursor-pointer">삭제</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Competition Modal -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[94vh] overflow-y-auto shadow-2xl border border-slate-200 safe-bottom">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="formModalTitle" class="text-base font-extrabold text-slate-900">새 대회 공지 등록</h3>
+        <button id="closeFormModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="compForm" class="p-5 space-y-3.5 text-sm">
+        <input type="hidden" id="formId" />
+        <div>
+          <label for="formTitle" class="block text-xs font-bold text-slate-700 mb-1">대회명 <span class="text-rose-500">*</span></label>
+          <input id="formTitle" type="text" required placeholder="예: 2027 세종시협회장배 전국 줄넘기대회" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="formAssoc" class="block text-xs font-bold text-slate-700 mb-1">주최 협회·연맹 <span class="text-rose-500">*</span></label>
+            <select id="formAssoc" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"></select>
+          </div>
+          <div>
+            <label for="formFormat" class="block text-xs font-bold text-slate-700 mb-1">진행 형식</label>
+            <select id="formFormat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500">
+              <option value="오프라인">오프라인</option>
+              <option value="온라인">온라인</option>
+              <option value="혼합">혼합</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="formStartDate" class="block text-xs font-bold text-slate-700 mb-1">대회 시작일 <span class="text-rose-500">*</span></label>
+            <input id="formStartDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="formEndDate" class="block text-xs font-bold text-slate-700 mb-1">대회 종료일 (당일이면 비워둠)</label>
+            <input id="formEndDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="formRegStart" class="block text-xs font-bold text-slate-700 mb-1">접수 시작일</label>
+            <input id="formRegStart" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="formRegEnd" class="block text-xs font-bold text-slate-700 mb-1">접수 마감일</label>
+            <input id="formRegEnd" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+        <div>
+          <label for="formLocation" class="block text-xs font-bold text-slate-700 mb-1">장소 / 지역 <span class="text-rose-500">*</span></label>
+          <input id="formLocation" type="text" required placeholder="예: 세종시민체육관" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="formUrl" class="block text-xs font-bold text-slate-700 mb-1">공식 공지 링크 (URL)</label>
+          <input id="formUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="formNotes" class="block text-xs font-bold text-slate-700 mb-1">비고 / 세부 안내</label>
+          <textarea id="formNotes" rows="2" placeholder="참가 대상, 종목, 특이사항 등" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="cancelFormBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)]" aria-label="하단 메뉴">
+    <div class="grid grid-cols-4 h-16">
+      <button data-tab="list" type="button" class="tab-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-blue-600 cursor-pointer">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>현황</span>
+      </button>
+      <button data-tab="calendar" type="button" class="tab-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 cursor-pointer">
+        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        <span>캘린더</span>
+      </button>
+      <button data-tab="associations" type="button" class="tab-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 cursor-pointer">
+        <i data-lucide="building-2" class="w-5 h-5"></i>
+        <span>협회</span>
+      </button>
+      <button data-tab="sync" type="button" class="tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 cursor-pointer">
+        <i data-lucide="rss" class="w-5 h-5"></i>
+        <span>피드</span>
+        <span id="newCountBadgeMobile" class="hidden absolute top-2 right-[26%] min-w-[16px] h-4 px-1 text-[10px] font-bold rounded-full bg-rose-500 text-white flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-4 right-4 left-4 md:left-auto z-[60] flex flex-col gap-2 md:max-w-sm pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Associations Directory (Verified URLs)
+    // =========================================================================
+    const ASSOCIATIONS = [
+      { id: 'WSRF', name: '사단법인 세계줄넘기총연맹', shortName: '세계줄넘기총연맹', region: '국내', color: '#2563eb', url: 'https://www.wsrf.co.kr/comp/', desc: '지역/중앙 대표선발전, 전국생활체육·브랜드 페스타 등 수시 개최' },
+      { id: 'KRSA', name: '대한민국줄넘기협회', shortName: '대한민국줄넘기협회', region: '국내', color: '#059669', url: 'http://www.skiprope.co.kr/', desc: '시·도 협회장배 및 시장·구청장배, 전국줄넘기대회 공지' },
+      { id: 'PJRM', name: '(사)한국줄넘기지도자협회 (PJRM)', shortName: '한국줄넘기지도자협회', region: '국내', color: '#7c3aed', url: 'http://pjrm.co.kr/championship', desc: 'KBS N 전국 줄넘기 왕중왕전, 서울컵, 경남오픈 등 주관' },
+      { id: 'KROPE', name: '(사)한국생활체육줄넘기협회 (K-ROPE)', shortName: '한국생활체육줄넘기협회', region: '국내', color: '#ea580c', url: 'https://k-rope.com/competition/', desc: 'AR 온라인 페스티벌, 지도자·유소년 자격심사 운영' },
+      { id: 'MUSIC', name: '한국음악줄넘기협회', shortName: '한국음악줄넘기협회', region: '국내', color: '#db2777', url: 'https://www.musicrope.com/', desc: '음악줄넘기 대회 및 점핑클럽 지도자 자격연수 운영' },
+      { id: 'IJRU', name: '국제줄넘기연맹 (IJRU)', shortName: 'IJRU (국제)', region: '국제', color: '#0891b2', url: 'https://ijru.sport/events', desc: '세계선수권대회, Korea Open, 대륙별 공인 국제대회 총괄' },
+      { id: 'KRF', name: '한국줄넘기연맹', shortName: '한국줄넘기연맹', region: '국내', color: '#4f46e5', url: 'http://www.koreaskipping.com/', desc: 'Korea Open 랭킹전 및 주니어·유소년 워크숍 안내' },
+      { id: 'KOREA_ROPE', name: '한국줄넘기협회', shortName: '한국줄넘기협회', region: '국내', color: '#0d9488', url: 'http://korearope.org/', desc: '시·도 협회 지도자 연수 및 주니어 자격심사·대회 공지' },
+      { id: 'KSSA', name: '대한체육줄넘기협회 (KSSA)', shortName: '대한체육줄넘기협회', region: '국내', color: '#65a30d', url: 'https://www.k-ssa.co.kr/', desc: '협회장배 줄넘기대회 및 온·오프라인 급수심사 안내' },
+      { id: 'AJRU', name: '아시아줄넘기연맹 (AJRU)', shortName: 'AJRU (아시아)', region: '국제', color: '#e11d48', url: 'https://www.ajru.sport/', desc: '아시아 줄넘기 선수권대회 및 국제 공인 이벤트 총괄' }
+    ];
+
+    const ASSOC_MAP = Object.fromEntries(ASSOCIATIONS.map(a => [a.id, a]));
+
+    // =========================================================================
+    // 2. Grounded Initial Competition Data (Verified via Search/Browse)
+    // =========================================================================
+    const INITIAL_COMPETITIONS = [
+      // WSRF (세계줄넘기총연맹)
+      {
+        id: 'wsrf-2026-gumi',
+        title: '제1회 세계줄넘기총연맹 경상북도 구미시 회장배 전국줄넘기대회',
+        association: 'WSRF',
+        startDate: '2026-12-19',
+        endDate: '2026-12-19',
+        regStart: '2026-09-02',
+        regEnd: '2026-12-04',
+        location: '경상북도 구미시',
+        format: '오프라인',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-09-02',
+        notes: '공식 요강 및 실시간 순위는 세계줄넘기총연맹 대회 페이지에서 확인 가능.'
+      },
+      {
+        id: 'wsrf-2026-7th-online',
+        title: '제7회 세계줄넘기총연맹 생활체육 전국줄넘기대회(온라인)',
+        association: 'WSRF',
+        startDate: '2026-12-31',
+        endDate: '2026-12-31',
+        regStart: '2026-10-01',
+        regEnd: '2026-12-15',
+        location: '부산광역시 (온라인 진행)',
+        format: '온라인',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-10-01',
+        notes: '온라인 종목 진행. 접수 마감 완료(2026-12-15).'
+      },
+      {
+        id: 'wsrf-2027-seoul-gyeonggi',
+        title: '2027년 서울·경기 지역 대표선발전',
+        association: 'WSRF',
+        startDate: '2027-01-23',
+        endDate: '2027-01-23',
+        regStart: '2026-12-15',
+        regEnd: '2027-01-03',
+        location: '충청남도 천안시 서북구',
+        format: '오프라인',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-12-15',
+        notes: '현재 접수중. 접수 마감일: 2027-01-03(일).'
+      },
+      {
+        id: 'wsrf-2027-chungcheong',
+        title: '2027년 충남·충북 지역 대표선발전',
+        association: 'WSRF',
+        startDate: '2027-01-23',
+        endDate: '2027-01-23',
+        regStart: '2026-12-15',
+        regEnd: '2027-01-23',
+        location: '충청남도 천안시 서북구',
+        format: '오프라인',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-12-15',
+        notes: '현재 접수중. 세종·충청권 참가 가능 지역 대표선발전.'
+      },
+      {
+        id: 'wsrf-2027-brand-festa',
+        title: '제4회 세계줄넘기총연맹 브랜드 페스타 줄넘기대회(온라인)',
+        association: 'WSRF',
+        startDate: '2027-01-30',
+        endDate: '2027-01-30',
+        regStart: '2026-12-09',
+        regEnd: '2027-01-08',
+        location: '부산광역시 (온라인 진행)',
+        format: '온라인',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-12-09',
+        notes: '현재 접수중. 온라인 참가 접수 마감: 2027-01-08(금).'
+      },
+      {
+        id: 'wsrf-2027-national-trial',
+        title: '2027년 세계줄넘기총연맹 중앙대표 선발전',
+        association: 'WSRF',
+        startDate: '2027-02-13',
+        endDate: '2027-02-13',
+        regStart: '2026-12-09',
+        regEnd: '2027-02-10',
+        location: '경상남도 김해시',
+        format: '혼합',
+        url: 'https://www.wsrf.co.kr/comp/',
+        noticeDate: '2026-12-09',
+        notes: '현재 접수중. 온·오프라인 혼합 진행.'
+      },
+
+      // KRSA (대한민국줄넘기협회)
+      {
+        id: 'krsa-2026-ulsan',
+        title: '제16회 대한민국울산광역시협회장배 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-12-13',
+        endDate: '2026-12-13',
+        regStart: '',
+        regEnd: '',
+        location: '울산 문수체육관',
+        format: '오프라인',
+        url: 'http://www.skiprope.co.kr/bbs/board.php?bo_table=competition&wr_id=2942&page=1',
+        noticeDate: '2026-12-04',
+        notes: '개회식 09:00. 대한민국줄넘기협회 공식 게시판 공지.'
+      },
+      {
+        id: 'krsa-2026-gwangyang',
+        title: '제3회 광양시 협회장배 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-12-12',
+        endDate: '2026-12-12',
+        regStart: '',
+        regEnd: '',
+        location: '광양성황스포츠센터 다목적실',
+        format: '오프라인',
+        url: 'http://www.skiprope.co.kr/bbs/board.php?bo_table=competition&wr_id=2941',
+        noticeDate: '2026-12-02',
+        notes: '대회 시간: 12:30 ~ 17:00.'
+      },
+      {
+        id: 'krsa-2026-seongnam',
+        title: '제16회 성남시장배 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        regStart: '',
+        regEnd: '',
+        location: '경기도 성남시',
+        format: '오프라인',
+        url: 'http://w.skiprope.co.kr/index.php?menu=competition&sub=1',
+        noticeDate: '2026-09-18',
+        notes: '대한민국줄넘기협회 성남시지부 주관.'
+      },
+      {
+        id: 'krsa-2026-osan',
+        title: '제9회 오산시협회장기 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        regStart: '',
+        regEnd: '',
+        location: '경기도 오산시',
+        format: '오프라인',
+        url: 'http://w.skiprope.co.kr/index.php?menu=competition&sub=1',
+        noticeDate: '2026-10-28',
+        notes: '대한민국줄넘기협회 공식 공지 일정.'
+      },
+      {
+        id: 'krsa-2026-gwangsan',
+        title: '2026 전남광주통합특별시 광산구청장배 생활체육 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-11-22',
+        endDate: '2026-11-22',
+        regStart: '',
+        regEnd: '',
+        location: '광주광역시 광산구',
+        format: '오프라인',
+        url: 'http://w.skiprope.co.kr/index.php?menu=competition&sub=1',
+        noticeDate: '2026-10-23',
+        notes: '생활체육 줄넘기대회.'
+      },
+      {
+        id: 'krsa-2026-sejong',
+        title: '2026 세종특별자치시협회장배 줄넘기대회',
+        association: 'KRSA',
+        startDate: '2026-04-26',
+        endDate: '2026-04-26',
+        regStart: '',
+        regEnd: '',
+        location: '세종시민체육관 (세종특별자치시 신흥리 380)',
+        format: '오프라인',
+        url: 'http://w.skiprope.co.kr/bbs/board.php?bo_table=competition&wr_id=2877',
+        noticeDate: '2026-04-01',
+        notes: '대회 시간: 09:30 ~ 13:00.'
+      },
+
+      // PJRM (한국줄넘기지도자협회)
+      {
+        id: 'pjrm-2026-final',
+        title: '2026 THE FINAL "KBS N 전국 줄넘기 왕중왕전"',
+        association: 'PJRM',
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        regStart: '2026-10-18',
+        regEnd: '2026-11-28',
+        location: '인천 남동체육관',
+        format: '오프라인',
+        url: 'http://pjrm.co.kr/championship',
+        noticeDate: '2026-10-18',
+        notes: '주최/주관: KBS N, (사)한국줄넘기지도자협회, 한국스포츠교육개발원.'
+      },
+      {
+        id: 'pjrm-2026-gyeongnam',
+        title: '2026 경남오픈 전국줄넘기 선수권대회',
+        association: 'PJRM',
+        startDate: '2026-10-18',
+        endDate: '2026-10-18',
+        regStart: '2026-09-16',
+        regEnd: '2026-10-30',
+        location: '창원 문성대실내체육관',
+        format: '오프라인',
+        url: 'http://pjrm.co.kr/championship',
+        noticeDate: '2026-09-16',
+        notes: '주최/주관: (사)한국줄넘기지도자협회 경남연합회, 한국스포츠교육개발원.'
+      },
+      {
+        id: 'pjrm-2026-seoulcup',
+        title: '2026 서울컵 전국 생활체육 줄넘기 대회',
+        association: 'PJRM',
+        startDate: '2026-07-12',
+        endDate: '2026-07-12',
+        regStart: '2026-06-11',
+        regEnd: '2026-07-11',
+        location: '서울 잠실 학생체육관',
+        format: '오프라인',
+        url: 'http://pjrm.co.kr/championship',
+        noticeDate: '2026-06-11',
+        notes: '주최/주관: (사)한국줄넘기지도자협회, 한국스포츠교육개발원.'
+      },
+      {
+        id: 'pjrm-2026-incheon',
+        title: '2026 KBSN배 전국 줄넘기 왕중왕전 인천대회',
+        association: 'PJRM',
+        startDate: '2026-04-11',
+        endDate: '2026-04-11',
+        regStart: '2026-03-09',
+        regEnd: '2026-05-31',
+        location: '인천 남동체육관',
+        format: '오프라인',
+        url: 'http://pjrm.co.kr/championship',
+        noticeDate: '2026-03-09',
+        notes: '2026 상반기 왕중왕전 시리즈 인천대회.'
+      },
+      {
+        id: 'pjrm-2026-kyunghee',
+        title: '2026 경희대라이온스컵 OPEN 전국줄넘기대회',
+        association: 'PJRM',
+        startDate: '2026-03-08',
+        endDate: '2026-03-08',
+        regStart: '2026-01-19',
+        regEnd: '2026-04-05',
+        location: '오프라인 (공식 홈페이지 확인)',
+        format: '오프라인',
+        url: 'http://pjrm.co.kr/championship',
+        noticeDate: '2026-01-19',
+        notes: 'PJRM 공식 신청 게시판 등록 대회.'
+      },
+
+      // K-ROPE
+      {
+        id: 'krope-2026-ar-festival',
+        title: '제1회 광복절 AR줄넘기 온라인 페스티벌',
+        association: 'KROPE',
+        startDate: '2026-08-15',
+        endDate: '2026-08-15',
+        regStart: '2026-07-01',
+        regEnd: '2026-08-14',
+        location: '온라인 (K-ROPE 대회 관리 센터)',
+        format: '온라인',
+        url: 'https://k-rope.com/competition/',
+        noticeDate: '2026-07-01',
+        notes: 'AR줄넘기 온라인 페스티벌.'
+      },
+
+      // MusicRope
+      {
+        id: 'music-2026-anyang',
+        title: '2026년 한국 음악줄넘기 대회',
+        association: 'MUSIC',
+        startDate: '2026-06-21',
+        endDate: '2026-06-21',
+        regStart: '',
+        regEnd: '',
+        location: '경기 안양 실내체육관',
+        format: '오프라인',
+        url: 'https://www.musicrope.com/front/html/active/notice_view.asp?idx=298',
+        noticeDate: '2026-05-01',
+        notes: '한국음악줄넘기협회 점핑클럽 공식 대회.'
+      },
+
+      // IJRU (International)
+      {
+        id: 'ijru-2027-hk-elite',
+        title: 'Hong Kong Elite Rope Skipping Championships 2027',
+        association: 'IJRU',
+        startDate: '2027-01-10',
+        endDate: '2027-02-20',
+        regStart: '',
+        regEnd: '',
+        location: 'Hong Kong, China',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-11-15',
+        notes: 'IJRU Recognized Event. 홍콩 대표 선발전 겸 개최.'
+      },
+      {
+        id: 'ijru-2027-us-trials',
+        title: 'AMJRF US Trials 2027',
+        association: 'IJRU',
+        startDate: '2027-02-13',
+        endDate: '2027-02-15',
+        regStart: '',
+        regEnd: '',
+        location: 'Mason, OH, USA',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-11-20',
+        notes: 'IJRU Recognized Event. 미국 국가대표 선발전.'
+      },
+      {
+        id: 'ijru-2027-korea-open',
+        title: 'KOREA OPEN Rope Skipping Championship 2027 & Invitational',
+        association: 'IJRU',
+        startDate: '2027-04-30',
+        endDate: '2027-05-05',
+        regStart: '',
+        regEnd: '',
+        location: '인천 남동체육관 (Namdong Stadium)',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-12-01',
+        notes: '4/30 입국 · 5/1 스피드 · 5/2 프리스타일 · 5/3 스피드/프리스타일 · 5/4 캠프 · 5/5 출국 (IJRU 공식 일정).'
+      },
+      {
+        id: 'ijru-2027-worlds',
+        title: '2027 World Jump Rope Championships (세계선수권대회)',
+        association: 'IJRU',
+        startDate: '2027-06-27',
+        endDate: '2027-07-04',
+        regStart: '',
+        regEnd: '',
+        location: 'Oslofjord, Norway',
+        format: '오프라인',
+        url: 'https://ijru.sport/2027-world-championships',
+        noticeDate: '2026-12-08',
+        notes: 'IJRU 2027 세계 줄넘기 선수권대회 및 주니어 세계선수권.'
+      },
+      {
+        id: 'ijru-2026-thailand',
+        title: "Queen's Cup Jump Rope Thailand Open 2026",
+        association: 'IJRU',
+        startDate: '2026-11-28',
+        endDate: '2026-12-01',
+        regStart: '',
+        regEnd: '',
+        location: 'Bangkok, Thailand',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-09-10',
+        notes: 'IJRU Acknowledged Event.'
+      },
+      {
+        id: 'ijru-2026-asian',
+        title: 'Asian Jump Rope Championships 2026 (아시아선수권)',
+        association: 'IJRU',
+        startDate: '2026-07-30',
+        endDate: '2026-08-05',
+        regStart: '',
+        regEnd: '',
+        location: 'Shaoxing, China',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-05-13',
+        notes: 'IJRU Recognized Event.'
+      },
+      {
+        id: 'ijru-2026-korea-open',
+        title: '2026 Korea Open Jump Rope Championship & Invitational',
+        association: 'IJRU',
+        startDate: '2026-05-02',
+        endDate: '2026-05-04',
+        regStart: '',
+        regEnd: '2026-03-10',
+        location: '인천 남동체육관 (Namdong Stadium)',
+        format: '오프라인',
+        url: 'https://ijru.sport/events',
+        noticeDate: '2026-02-01',
+        notes: 'IJRU Recognized Event. 등록 마감: 2026-03-10.'
+      }
+    ];
+
+    // =========================================================================
+    // 3. Storage & App State
+    // =========================================================================
+    const STORAGE_KEYS = {
+      competitions: 'kr_jumprope_hub_comps_v1',
+      bookmarks: 'kr_jumprope_hub_bookmarks_v1',
+      newIds: 'kr_jumprope_hub_newids_v1',
+      feedUrl: 'kr_jumprope_hub_feedurl_v1',
+      syncLogs: 'kr_jumprope_hub_logs_v1',
+      lastChecked: 'kr_jumprope_hub_lastchecked_v1',
+      autoRefresh: 'kr_jumprope_hub_autorefresh_v1'
+    };
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore quota/sandbox storage errors
+      }
+    }
+
+    const state = {
+      competitions: safeLoad(STORAGE_KEYS.competitions, null) || JSON.parse(JSON.stringify(INITIAL_COMPETITIONS)),
+      bookmarks: new Set(safeLoad(STORAGE_KEYS.bookmarks, [])),
+      newIds: new Set(safeLoad(STORAGE_KEYS.newIds, [])),
+      feedUrl: safeLoad(STORAGE_KEYS.feedUrl, ''),
+      syncLogs: safeLoad(STORAGE_KEYS.syncLogs, []),
+      lastChecked: safeLoad(STORAGE_KEYS.lastChecked, '2026-12-21 16:17:00 KST (초기 검증 데이터)'),
+      autoRefreshSec: Number(safeLoad(STORAGE_KEYS.autoRefresh, 0)) || 0,
+      remainingSec: 0,
+      activeTab: 'list',
+      viewMode: 'card',
+      filters: {
+        search: '',
+        assoc: 'all',
+        format: 'all',
+        status: 'all',
+        sort: 'smart'
+      },
+      calYear: 2026,
+      calMonth: 11, // 0-indexed (will be synced to KST today on init)
+      selectedDateStr: '',
+      detailId: null
+    };
+
+    let monthlyChart = null;
+    let clockInterval = null;
+    let countdownInterval = null;
+
+    // =========================================================================
+    // 4. KST Date / Time Helpers
+    // =========================================================================
+    function getKstNowParts() {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, p.value]));
+      const hour = parts.hour === '24' ? '00' : parts.hour;
+      const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+      const displayTime = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).format(now);
+      return {
+        year: Number(parts.year),
+        month: Number(parts.month) - 1,
+        day: Number(parts.day),
+        hour,
+        minute: parts.minute,
+        second: parts.second,
+        dateStr,
+        displayTime,
+        stamp: `${dateStr} ${hour}:${parts.minute}:${parts.second} KST`
+      };
+    }
+
+    function diffDays(targetDateStr, baseDateStr) {
+      if (!targetDateStr || !baseDateStr) return null;
+      const t = Date.parse(targetDateStr + 'T00:00:00+09:00');
+      const b = Date.parse(baseDateStr + 'T00:00:00+09:00');
+      if (Number.isNaN(t) || Number.isNaN(b)) return null;
+      return Math.round((t - b) / 86400000);
+    }
+
+    function getCompStatus(comp, todayStr) {
+      const start = comp.startDate;
+      const end = comp.endDate || comp.startDate;
+      if (todayStr > end) return 'ended';
+      if (todayStr >= start && todayStr <= end) return 'ongoing';
+      if (comp.regStart && comp.regEnd && todayStr >= comp.regStart && todayStr <= comp.regEnd) {
+        return 'open';
+      }
+      return 'upcoming';
+    }
+
+    function formatDateRange(start, end) {
+      if (!start) return '일정 미정';
+      if (!end || start === end) return start;
+      return `${start} ~ ${end}`;
+    }
+
+    function formatDday(days) {
+      if (days === null) return '-';
+      if (days === 0) return 'D-DAY';
+      if (days > 0) return `D-${days}`;
+      return `D+${Math.abs(days)}`;
+    }
+
+    function getStatusMeta(status) {
+      switch (status) {
+        case 'open':
+          return { label: '접수중', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
+        case 'ongoing':
+          return { label: '대회 진행중', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' };
+        case 'upcoming':
+          return { label: '예정', badge: 'bg-blue-50 text-blue-700 border-blue-200', dot: 'bg-blue-500' };
+        default:
+          return { label: '종료', badge: 'bg-slate-100 text-slate-500 border-slate-200', dot: 'bg-slate-400' };
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warn: 'bg-amber-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function addLog(message, status = 'info') {
+      const now = getKstNowParts();
+      state.syncLogs.unshift({ time: now.stamp, message, status });
+      state.syncLogs = state.syncLogs.slice(0, 40);
+      safeSave(STORAGE_KEYS.syncLogs, state.syncLogs);
+      renderSyncLogs();
+    }
+
+    // =========================================================================
+    // 5. Filtering & Sorting
+    // =========================================================================
+    function getFilteredCompetitions() {
+      const todayStr = getKstNowParts().dateStr;
+      const q = state.filters.search.trim().toLowerCase();
+
+      const enriched = state.competitions.map(comp => {
+        const status = getCompStatus(comp, todayStr);
+        const daysToStart = diffDays(comp.startDate, todayStr);
+        const daysToRegEnd = comp.regEnd ? diffDays(comp.regEnd, todayStr) : null;
+        const assocObj = ASSOC_MAP[comp.association] || { name: comp.association, shortName: comp.association, color: '#475569' };
+        return {
+          ...comp,
+          _status: status,
+          _daysToStart: daysToStart,
+          _daysToRegEnd: daysToRegEnd,
+          _assocObj: assocObj,
+          _isBookmarked: state.bookmarks.has(comp.id),
+          _isNew: state.newIds.has(comp.id)
+        };
+      });
+
+      const filtered = enriched.filter(c => {
+        if (state.filters.assoc !== 'all' && c.association !== state.filters.assoc) return false;
+        if (state.filters.format !== 'all' && c.format !== state.filters.format) return false;
+        if (state.filters.status === 'new' && !c._isNew) return false;
+        if (state.filters.status === 'bookmarked' && !c._isBookmarked) return false;
+        if (['open', 'ongoing', 'upcoming', 'ended'].includes(state.filters.status) && c._status !== state.filters.status) return false;
+        if (q) {
+          const hay = `${c.title} ${c._assocObj.name} ${c._assocObj.shortName} ${c.location} ${c.format} ${c.notes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sortMode = state.filters.sort;
+      filtered.sort((a, b) => {
+        if (sortMode === 'smart') {
+          const rank = s => ({ open: 0, ongoing: 1, upcoming: 2, ended: 3 }[s] ?? 4);
+          const ra = rank(a._status);
+          const rb = rank(b._status);
+          if (ra !== rb) return ra - rb;
+          if (a._status === 'ended') return (b.startDate || '').localeCompare(a.startDate || '');
+          return (a.startDate || '').localeCompare(b.startDate || '');
+        }
+        if (sortMode === 'regDeadline') {
+          const ad = a._daysToRegEnd !== null && a._daysToRegEnd >= 0 ? a._daysToRegEnd : 99999;
+          const bd = b._daysToRegEnd !== null && b._daysToRegEnd >= 0 ? b._daysToRegEnd : 99999;
+          if (ad !== bd) return ad - bd;
+          return (a.startDate || '').localeCompare(b.startDate || '');
+        }
+        if (sortMode === 'dateAsc') return (a.startDate || '').localeCompare(b.startDate || '');
+        if (sortMode === 'dateDesc') return (b.startDate || '').localeCompare(a.startDate || '');
+        if (sortMode === 'noticeDesc') return (b.noticeDate || b.startDate || '').localeCompare(a.noticeDate || a.startDate || '');
+        return 0;
+      });
+
+      return { allEnriched: enriched, filtered };
+    }
+
+    // =========================================================================
+    // 6. Rendering Functions
+    // =========================================================================
+    function renderAll() {
+      const { allEnriched, filtered } = getFilteredCompetitions();
+      renderKPIs(allEnriched);
+      renderSpotlight(allEnriched);
+      renderChart(allEnriched);
+      renderCards(filtered);
+      renderTable(filtered);
+      renderCalendar(allEnriched);
+      renderAssociations(allEnriched);
+      renderSyncLogs();
+      updateBadges(filtered.length);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateBadges(resultLen) {
+      document.getElementById('resultCount').textContent = resultLen;
+      document.getElementById('lastCheckedText').textContent = `마지막 확인: ${state.lastChecked}`;
+      const newCount = state.newIds.size;
+      const newBadge = document.getElementById('newCountBadge');
+      const banner = document.getElementById('newNoticeBanner');
+      const newBadgeMob = document.getElementById('newCountBadgeMobile');
+      if (newCount > 0) {
+        newBadge.textContent = newCount;
+        newBadge.classList.remove('hidden');
+        if (newBadgeMob) {
+          newBadgeMob.textContent = newCount;
+          newBadgeMob.classList.remove('hidden');
+        }
+        document.getElementById('newNoticeBannerText').textContent = `신규(NEW) 대회 공지 ${newCount}건이 감지되어 목록에 표시되고 있습니다.`;
+        banner.classList.remove('hidden');
+      } else {
+        newBadge.classList.add('hidden');
+        if (newBadgeMob) newBadgeMob.classList.add('hidden');
+        banner.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const isActive = btn.dataset.status === state.filters.status;
+        btn.className = isActive
+          ? 'status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer'
+          : 'status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+      });
+    }
+
+    function renderKPIs(all) {
+      document.getElementById('kpiAll').textContent = all.length;
+      document.getElementById('kpiOpen').textContent = all.filter(c => c._status === 'open').length;
+      document.getElementById('kpiOngoing').textContent = all.filter(c => c._status === 'ongoing').length;
+      document.getElementById('kpiUpcoming').textContent = all.filter(c => c._status === 'upcoming').length;
+      document.getElementById('kpiEnded').textContent = all.filter(c => c._status === 'ended').length;
+      document.getElementById('kpiBookmarked').textContent = all.filter(c => c._isBookmarked).length;
+    }
+
+    function renderSpotlight(all) {
+      const container = document.getElementById('spotlightCard');
+      const candidates = all
+        .filter(c => c._status === 'open' || c._status === 'ongoing' || c._status === 'upcoming')
+        .sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+
+      const next = candidates.find(c => c._status === 'open') || candidates[0];
+      if (!next) {
+        container.innerHTML = `
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">다가오는 대회</span>
+            <h3 class="text-lg font-extrabold mt-3">현재 등록된 예정 대회가 없습니다.</h3>
+            <p class="text-xs text-blue-100 mt-1">공지 갱신 확인 또는 새 공지 등록으로 일정을 추가해 보세요.</p>
+          </div>`;
+        return;
+      }
+
+      const dday = formatDday(next._daysToStart);
+      const regText = next.regEnd && next._daysToRegEnd !== null && next._daysToRegEnd >= 0
+        ? `접수 마감 ${formatDday(next._daysToRegEnd)} (${next.regEnd})`
+        : next.regEnd ? `접수 기간: ${next.regStart || ''} ~ ${next.regEnd}` : '접수 일정 공식 공지 확인';
+
+      container.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[11px] font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 live-dot"></span>
+              ${next._status === 'open' ? '가장 가까운 접수중 대회' : '다음 예정 주요 대회'}
+            </span>
+            <span class="text-2xl font-black tracking-tight text-amber-300 tabular-nums">${dday}</span>
+          </div>
+          <p class="text-xs text-blue-200 font-semibold mt-4">${escapeHtml(next._assocObj.name)}</p>
+          <h3 class="text-lg sm:text-xl font-extrabold leading-snug mt-1">${escapeHtml(next.title)}</h3>
+          <div class="mt-3 space-y-1 text-xs text-blue-100">
+            <div class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-300"></i> ${formatDateRange(next.startDate, next.endDate)}</div>
+            <div class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-300"></i> ${escapeHtml(next.location)} (${escapeHtml(next.format)})</div>
+            <div class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-300"></i> ${regText}</div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/15 flex items-center gap-2">
+          <button type="button" onclick="openDetail('${escapeHtml(next.id)}')" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-bold cursor-pointer transition">상세 보기</button>
+          <a href="${escapeHtml(next.url || '#')}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
+            공식 페이지 <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>`;
+    }
+
+    function renderChart(all) {
+      const ctx = document.getElementById('monthlyChart');
+      if (!ctx || !window.Chart) return;
+      const counts = {};
+      all.forEach(c => {
+        if (!c.startDate || c.startDate.length < 7) return;
+        const ym = c.startDate.slice(0, 7);
+        counts[ym] = (counts[ym] || 0) + 1;
+      });
+      const labels = Object.keys(counts).sort();
+      const values = labels.map(k => counts[k]);
+      const displayLabels = labels.map(ym => {
+        const [y, m] = ym.split('-');
+        return `${y.slice(2)}.${m}`;
+      });
+      const todayYm = getKstNowParts().dateStr.slice(0, 7);
+      const bgColors = labels.map(ym => {
+        if (ym === todayYm) return '#ea580c';
+        if (ym > todayYm) return '#2563eb';
+        return '#cbd5e1';
+      });
+
+      if (monthlyChart) {
+        monthlyChart.data.labels = displayLabels;
+        monthlyChart.data.datasets[0].data = values;
+        monthlyChart.data.datasets[0].backgroundColor = bgColors;
+        monthlyChart.update();
+        return;
+      }
+
+      monthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: displayLabels,
+          datasets: [{
+            label: '대회 수',
+            data: values,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            maxBarThickness: 32
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => `20${items[0].label.replace('.', '년 ')}월`,
+                label: item => ` ${item.raw}개 대회`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0, font: { size: 11 } }, grid: { color: '#f1f5f9' } }
+          }
+        }
+      });
+    }
+
+    function renderCards(list) {
+      const container = document.getElementById('cardsContainer');
+      const tableWrap = document.getElementById('tableContainer');
+      const empty = document.getElementById('emptyState');
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        tableWrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      if (state.viewMode === 'card') {
+        container.classList.remove('hidden');
+        tableWrap.classList.add('hidden');
+      } else {
+        container.classList.add('hidden');
+        tableWrap.classList.remove('hidden');
+      }
+
+      container.innerHTML = list.map(c => {
+        const meta = getStatusMeta(c._status);
+        const dday = formatDday(c._daysToStart);
+        const regAlert = c._status === 'open' && c._daysToRegEnd !== null && c._daysToRegEnd >= 0
+          ? `<span class="text-[11px] font-bold text-rose-600 tabular-nums">마감 ${formatDday(c._daysToRegEnd)}</span>`
+          : '';
+        const newTag = c._isNew
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold">NEW</span>`
+          : '';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between card-hover ${c._isNew ? 'ring-2 ring-rose-200' : ''}">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${meta.badge}">
+                    <span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>
+                    ${meta.label}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 tabular-nums">${dday}</span>
+                  ${newTag}
+                </div>
+                <button type="button" onclick="toggleBookmark('${escapeHtml(c.id)}')" class="p-1 rounded-lg hover:bg-slate-100 cursor-pointer" title="관심 대회 저장">
+                  <i data-lucide="bookmark" class="w-4 h-4 ${c._isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}"></i>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold mb-1" style="color: ${c._assocObj.color}">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${c._assocObj.color}"></span>
+                <span class="truncate">${escapeHtml(c._assocObj.name)}</span>
+              </div>
+
+              <h3 class="text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-blue-600 transition" onclick="openDetail('${escapeHtml(c.id)}')">
+                ${escapeHtml(c.title)}
+              </h3>
+
+              <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <span class="tabular-nums font-medium">${formatDateRange(c.startDate, c.endDate)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <span class="truncate">${escapeHtml(c.location)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0">${escapeHtml(c.format)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span class="truncate tabular-nums">${c.regStart || c.regEnd ? `접수: ${c.regStart || '?'} ~ ${c.regEnd || '?'}` : (c.noticeDate ? `공지일: ${c.noticeDate}` : '접수일정 공지 확인')}</span>
+                  </div>
+                  ${regAlert}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button type="button" onclick="openDetail('${escapeHtml(c.id)}')" class="text-xs font-bold text-slate-700 hover:text-blue-600 cursor-pointer">
+                상세 · 일정저장
+              </button>
+              <a href="${escapeHtml(c.url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800">
+                공식 요강 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = list.map(c => {
+        const meta = getStatusMeta(c._status);
+        const dday = formatDday(c._daysToStart);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${meta.badge}">${meta.label}</span>
+                <span class="text-xs font-bold text-slate-600 tabular-nums">${dday}</span>
+                ${c._isNew ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold">NEW</span>' : ''}
+              </div>
+            </td>
+            <td class="px-4 py-3 min-w-[220px]">
+              <button type="button" onclick="openDetail('${escapeHtml(c.id)}')" class="font-bold text-slate-900 hover:text-blue-600 text-left cursor-pointer">${escapeHtml(c.title)}</button>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs font-semibold" style="color:${c._assocObj.color}">${escapeHtml(c._assocObj.shortName)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-700 tabular-nums">${formatDateRange(c.startDate, c.endDate)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-500 tabular-nums">${c.regStart || c.regEnd ? `${c.regStart || ''} ~ ${c.regEnd || ''}` : '-'}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 min-w-[150px]">
+              <span>${escapeHtml(c.location)}</span>
+              <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">${escapeHtml(c.format)}</span>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap text-right">
+              <button type="button" onclick="toggleBookmark('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg hover:bg-slate-200/70 cursor-pointer">
+                <i data-lucide="bookmark" class="w-4 h-4 ${c._isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}"></i>
+              </button>
+              <a href="${escapeHtml(c.url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-flex p-1.5 rounded-lg hover:bg-blue-50 text-blue-600" title="공식 페이지">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </a>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderCalendar(all) {
+      const y = state.calYear;
+      const m = state.calMonth;
+      document.getElementById('calendarTitle').textContent = `${y}년 ${m + 1}월`;
+      const todayStr = getKstNowParts().dateStr;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const ymPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
+
+      const eventsInMonth = all.filter(c => {
+        const s = c.startDate;
+        const e = c.endDate || c.startDate;
+        if (!s) return false;
+        const monthStart = `${ymPrefix}-01`;
+        const monthEnd = `${ymPrefix}-${String(daysInMonth).padStart(2, '0')}`;
+        return s <= monthEnd && e >= monthStart;
+      });
+
+      const grid = document.getElementById('calendarGrid');
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) {
+        cells.push(`<div class="min-h-[72px] sm:min-h-[92px] rounded-xl bg-slate-50/70 border border-slate-100"></div>`);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${ymPrefix}-${String(d).padStart(2, '0')}`;
+        const dayEvents = eventsInMonth.filter(c => dateStr >= c.startDate && dateStr <= (c.endDate || c.startDate));
+        const isToday = dateStr === todayStr;
+        const isSelected = state.selectedDateStr === dateStr;
+        const dayOfWeek = (firstDay + d - 1) % 7;
+
+        const pills = dayEvents.slice(0, 2).map(ev => {
+          const meta = getStatusMeta(ev._status);
+          return `<div class="truncate text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border-l-2" style="border-left-color:${ev._assocObj.color}">${escapeHtml(ev.title)}</div>`;
+        }).join('');
+        const more = dayEvents.length > 2 ? `<div class="text-[10px] font-bold text-blue-600 pl-1">+${dayEvents.length - 2}건</div>` : '';
+
+        cells.push(`
+          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="min-h-[72px] sm:min-h-[92px] text-left rounded-xl p-1.5 border transition cursor-pointer flex flex-col gap-1 ${isSelected ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-200' : isToday ? 'border-orange-400 bg-orange-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-bold tabular-nums ${isToday ? 'bg-orange-500 text-white w-5 h-5 rounded-full inline-flex items-center justify-center' : dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-600' : 'text-slate-700'}">${d}</span>
+              ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>` : ''}
+            </div>
+            <div class="w-full space-y-0.5 hidden sm:block">${pills}${more}</div>
+          </button>`);
+      }
+
+      grid.innerHTML = cells.join('');
+
+      const listToShow = state.selectedDateStr && state.selectedDateStr.startsWith(ymPrefix)
+        ? eventsInMonth.filter(c => state.selectedDateStr >= c.startDate && state.selectedDateStr <= (c.endDate || c.startDate))
+        : eventsInMonth;
+
+      document.getElementById('selectedDayTitle').textContent = state.selectedDateStr && state.selectedDateStr.startsWith(ymPrefix)
+        ? `${state.selectedDateStr} 대회 일정 (${listToShow.length}건)`
+        : `${y}년 ${m + 1}월 전체 대회 일정 (${listToShow.length}건)`;
+
+      const dayContainer = document.getElementById('selectedDayEvents');
+      if (listToShow.length === 0) {
+        dayContainer.innerHTML = `<p class="text-xs text-slate-500 py-3">해당 기간에 등록된 대회가 없습니다.</p>`;
+      } else {
+        dayContainer.innerHTML = listToShow.map(c => {
+          const meta = getStatusMeta(c._status);
+          return `
+            <div onclick="openDetail('${escapeHtml(c.id)}')" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">${meta.label}</span>
+                  <span class="text-[11px] font-semibold" style="color:${c._assocObj.color}">${escapeHtml(c._assocObj.shortName)}</span>
+                  <span class="text-[11px] text-slate-400 tabular-nums">${formatDateRange(c.startDate, c.endDate)}</span>
+                </div>
+                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.title)}</div>
+              </div>
+              <span class="text-xs text-slate-500 shrink-0">${escapeHtml(c.location)}</span>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function renderAssociations(all) {
+      document.getElementById('assocTotalBadge').textContent = `${ASSOCIATIONS.length}개 기관 등록`;
+      const grid = document.getElementById('associationsGrid');
+      grid.innerHTML = ASSOCIATIONS.map(a => {
+        const count = all.filter(c => c.association === a.id).length;
+        const upcoming = all.filter(c => c.association === a.id && c._status !== 'ended').length;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between card-hover">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:${a.color}">${escapeHtml(a.region)}</span>
+                <span class="text-xs font-semibold text-slate-500 tabular-nums">등록 ${count}건 · 예정/접수 ${upcoming}건</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(a.name)}</h3>
+              <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(a.desc)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button type="button" onclick="filterByAssoc('${escapeHtml(a.id)}')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+                이 협회 대회 보기
+              </button>
+              <a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                공식 사이트 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSyncLogs() {
+      const el = document.getElementById('syncLogList');
+      if (!el) return;
+      if (state.syncLogs.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-400">아직 갱신 기록이 없습니다. 상단의 [공지 갱신 확인] 버튼을 눌러 보세요.</p>`;
+        return;
+      }
+      el.innerHTML = state.syncLogs.map(log => {
+        const badge = log.status === 'success'
+          ? 'bg-emerald-100 text-emerald-700'
+          : log.status === 'error'
+          ? 'bg-rose-100 text-rose-700'
+          : 'bg-slate-100 text-slate-600';
+        return `
+          <div class="flex items-start justify-between gap-3 text-xs py-2 border-b border-slate-100 last:border-0">
+            <div class="flex items-start gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${badge}">${log.status === 'success' ? '완료' : log.status === 'error' ? '오류' : '확인'}</span>
+              <span class="text-slate-700">${escapeHtml(log.message)}</span>
+            </div>
+            <span class="text-slate-400 tabular-nums shrink-0">${escapeHtml(log.time)}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. Actions (Bookmarks, Detail, Form, Refresh, Import/Export, ICS)
+    // =========================================================================
+    window.toggleBookmark = function(id) {
+      if (state.bookmarks.has(id)) {
+        state.bookmarks.delete(id);
+        showToast('관심 대회에서 해제했습니다.');
+      } else {
+        state.bookmarks.add(id);
+        showToast('관심 대회에 저장했습니다.', 'success');
+      }
+      safeSave(STORAGE_KEYS.bookmarks, [...state.bookmarks]);
+      renderAll();
+      if (state.detailId === id) openDetail(id);
+    };
+
+    window.selectCalendarDay = function(dateStr) {
+      state.selectedDateStr = state.selectedDateStr === dateStr ? '' : dateStr;
+      renderAll();
+    };
+
+    window.filterByAssoc = function(assocId) {
+      state.filters.assoc = assocId;
+      document.getElementById('assocFilter').value = assocId;
+      switchTab('list');
+      renderAll();
+    };
+
+    window.openDetail = function(id) {
+      const comp = state.competitions.find(c => c.id === id);
+      if (!comp) return;
+      state.detailId = id;
+      const todayStr = getKstNowParts().dateStr;
+      const status = getCompStatus(comp, todayStr);
+      const meta = getStatusMeta(status);
+      const assoc = ASSOC_MAP[comp.association] || { name: comp.association, color: '#475569' };
+      const dday = formatDday(diffDays(comp.startDate, todayStr));
+
+      document.getElementById('detailBadges').innerHTML = `
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${meta.badge}">${meta.label}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 tabular-nums">${dday}</span>
+        ${state.newIds.has(id) ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white">NEW</span>' : ''}
+      `;
+      document.getElementById('detailTitle').textContent = comp.title;
+      document.getElementById('detailAssoc').textContent = assoc.name;
+      document.getElementById('detailAssoc').style.color = assoc.color;
+
+      document.getElementById('detailInfoGrid').innerHTML = `
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div class="text-[11px] text-slate-500 font-semibold">대회 일정 (KST)</div>
+          <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${formatDateRange(comp.startDate, comp.endDate)}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div class="text-[11px] text-slate-500 font-semibold">장소 / 형식</div>
+          <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(comp.location)} · ${escapeHtml(comp.format)}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div class="text-[11px] text-slate-500 font-semibold">접수 기간</div>
+          <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${comp.regStart || comp.regEnd ? `${comp.regStart || '?'} ~ ${comp.regEnd || '?'}` : '공식 요강 참조'}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div class="text-[11px] text-slate-500 font-semibold">공지 등록일</div>
+          <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${comp.noticeDate || '-'}</div>
+        </div>
+      `;
+
+      const notesEl = document.getElementById('detailNotes');
+      if (comp.notes) {
+        notesEl.textContent = comp.notes;
+        notesEl.classList.remove('hidden');
+      } else {
+        notesEl.classList.add('hidden');
+      }
+
+      const linkEl = document.getElementById('detailOfficialLink');
+      linkEl.href = comp.url || assoc.url || '#';
+
+      const bmBtn = document.getElementById('detailBookmarkBtn');
+      bmBtn.innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 ${state.bookmarks.has(id) ? 'fill-rose-500 text-rose-500' : ''}"></i> ${state.bookmarks.has(id) ? '관심 대회 해제' : '관심 대회 저장'}`;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      state.detailId = null;
+    }
+
+    function openFormModal(comp = null) {
+      document.getElementById('formModalTitle').textContent = comp ? '대회 공지 수정' : '새 대회 공지 등록';
+      document.getElementById('formId').value = comp ? comp.id : '';
+      document.getElementById('formTitle').value = comp ? comp.title : '';
+      document.getElementById('formAssoc').value = comp ? comp.association : 'WSRF';
+      document.getElementById('formFormat').value = comp ? comp.format : '오프라인';
+      document.getElementById('formStartDate').value = comp ? comp.startDate : '';
+      document.getElementById('formEndDate').value = comp ? (comp.endDate || comp.startDate) : '';
+      document.getElementById('formRegStart').value = comp ? (comp.regStart || '') : '';
+      document.getElementById('formRegEnd').value = comp ? (comp.regEnd || '') : '';
+      document.getElementById('formLocation').value = comp ? comp.location : '';
+      document.getElementById('formUrl').value = comp ? (comp.url || '') : '';
+      document.getElementById('formNotes').value = comp ? (comp.notes || '') : '';
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeFormModal() {
+      document.getElementById('formModal').classList.add('hidden');
+    }
+
+    function copyToClipboard(text, successMsg = '복사되었습니다.') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('복사에 실패했습니다.', 'error');
+      }
+      ta.remove();
+    }
+
+    function downloadIcs(comp) {
+      const fmt = d => d.replace(/-/g, '');
+      const start = fmt(comp.startDate);
+      const endDateObj = new Date((comp.endDate || comp.startDate) + 'T00:00:00+09:00');
+      endDateObj.setDate(endDateObj.getDate() + 1);
+      const end = endDateObj.toISOString().slice(0, 10).replace(/-/g, '');
+      const assocName = (ASSOC_MAP[comp.association] || {}).name || comp.association;
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//K-JumpRopeHub//KR',
+        'BEGIN:VEVENT',
+        `UID:${comp.id}@jumprope-hub`,
+        `DTSTART;VALUE=DATE:${start}`,
+        `DTEND;VALUE=DATE:${end}`,
+        `SUMMARY:${comp.title}`,
+        `LOCATION:${comp.location}`,
+        `DESCRIPTION:${assocName} | ${comp.notes || ''} | ${comp.url || ''}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${comp.startDate}_${comp.association}_대회일정.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('캘린더(.ics) 파일을 저장했습니다.', 'success');
+    }
+
+    function mergeCompetitions(items, sourceLabel = '가져오기') {
+      if (!Array.isArray(items)) {
+        showToast('배열 형식([ ... ])의 JSON이어야 합니다.', 'error');
+        return 0;
+      }
+      const existingKeys = new Set(state.competitions.map(c => `${c.title.trim()}|${c.startDate}`));
+      let addedCount = 0;
+      const todayStr = getKstNowParts().dateStr;
+
+      items.forEach((raw, idx) => {
+        if (!raw || !raw.title || !raw.startDate) return;
+        const key = `${String(raw.title).trim()}|${String(raw.startDate).trim()}`;
+        if (existingKeys.has(key)) return;
+        const newId = raw.id || `imported-${Date.now()}-${idx}`;
+        const item = {
+          id: newId,
+          title: String(raw.title).trim(),
+          association: ASSOC_MAP[raw.association] ? raw.association : 'WSRF',
+          startDate: String(raw.startDate).trim(),
+          endDate: String(raw.endDate || raw.startDate).trim(),
+          regStart: String(raw.regStart || '').trim(),
+          regEnd: String(raw.regEnd || '').trim(),
+          location: String(raw.location || '미기재').trim(),
+          format: ['오프라인', '온라인', '혼합'].includes(raw.format) ? raw.format : '오프라인',
+          url: String(raw.url || (ASSOC_MAP[raw.association] || {}).url || '').trim(),
+          noticeDate: String(raw.noticeDate || todayStr).trim(),
+          notes: String(raw.notes || '').trim()
+        };
+        state.competitions.push(item);
+        state.newIds.add(newId);
+        existingKeys.add(key);
+        addedCount++;
+      });
+
+      if (addedCount > 0) {
+        safeSave(STORAGE_KEYS.competitions, state.competitions);
+        safeSave(STORAGE_KEYS.newIds, [...state.newIds]);
+        addLog(`${sourceLabel}: 신규 대회 공지 ${addedCount}건 반영`, 'success');
+        showToast(`신규 대회 공지 ${addedCount}건이 추가되었습니다!`, 'success');
+      } else {
+        addLog(`${sourceLabel}: 신규로 추가할 공지가 없습니다 (중복 또는 빈 목록).`, 'info');
+        showToast('새로운 대회 공지가 없습니다. (모두 최신 상태)');
+      }
+      renderAll();
+      return addedCount;
+    }
+
+    async function checkForUpdates(isAuto = false) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin-active');
+      const now = getKstNowParts();
+      const feedStatusEl = document.getElementById('feedStatusMsg');
+
+      try {
+        let targetUrl = '';
+        let sourceLabel = isAuto ? '자동 피드 갱신' : '수동 피드 갱신';
+
+        if (state.feedUrl && state.feedUrl.startsWith('https://')) {
+          targetUrl = state.feedUrl;
+        } else if (window.location.protocol === 'https:' && window.location.pathname && !window.location.hostname.includes('usercontent')) {
+          targetUrl = `./competitions.json?t=${Date.now()}`;
+          sourceLabel = isAuto ? '자동 공지 파일 갱신' : '공지 파일(competitions.json) 갱신';
+        }
+
+        if (targetUrl) {
+          const res = await fetch(targetUrl, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (Array.isArray(data.competitions) ? data.competitions : null);
+          if (!list) throw new Error('JSON 배열 형식이 아닙니다.');
+          mergeCompetitions(list, sourceLabel);
+          if (feedStatusEl) {
+            feedStatusEl.textContent = `자동 공지 피드 연동 성공 (${now.stamp})`;
+            feedStatusEl.className = 'text-xs text-emerald-600 font-semibold';
+          }
+        } else {
+          // Preview/offline fallback: refresh KST statuses
+          addLog(`${isAuto ? '자동' : '수동'} KST 상태 갱신 완료 (자동 수집 피드 미연결)`, 'info');
+          if (feedStatusEl) {
+            feedStatusEl.textContent = '피드 URL을 입력하거나 GitHub Pages 자동 수집 패키지로 배포하면 새 공지가 자동으로 반영됩니다.';
+            feedStatusEl.className = 'text-xs text-slate-500';
+          }
+          if (!isAuto) showToast('현재 한국시간(KST) 기준 상태를 갱신했습니다. (피드 연결 시 새 공지 자동 수집)');
+        }
+      } catch (err) {
+        addLog(`공지 피드 확인 실패: ${err.message}`, 'error');
+        if (feedStatusEl) {
+          feedStatusEl.textContent = `피드 확인 실패: ${err.message}`;
+          feedStatusEl.className = 'text-xs text-rose-600 font-semibold';
+        }
+        if (!isAuto) showToast(`피드 확인 실패: ${err.message}`, 'error');
+      } finally {
+        state.lastChecked = now.stamp;
+        safeSave(STORAGE_KEYS.lastChecked, state.lastChecked);
+        setTimeout(() => icon.classList.remove('spin-active'), 450);
+        renderAll();
+      }
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['list', 'calendar', 'associations', 'sync'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 inline-flex items-center gap-1.5 cursor-pointer'
+          : 'tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 cursor-pointer';
+      });
+      document.querySelectorAll('.tab-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-blue-600 cursor-pointer'
+          : 'tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 cursor-pointer';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabName === 'list' && monthlyChart) {
+        setTimeout(() => monthlyChart.resize(), 60);
+      }
+    }
+
+    function setupAutoRefresh(sec) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      state.autoRefreshSec = sec;
+      safeSave(STORAGE_KEYS.autoRefresh, sec);
+      const badge = document.getElementById('countdownBadge');
+      if (sec <= 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+      state.remainingSec = sec;
+      badge.classList.remove('hidden');
+      const updateBadge = () => {
+        const mm = String(Math.floor(state.remainingSec / 60)).padStart(2, '0');
+        const ss = String(state.remainingSec % 60).padStart(2, '0');
+        badge.textContent = `${mm}:${ss}`;
+      };
+      updateBadge();
+      countdownInterval = setInterval(() => {
+        state.remainingSec--;
+        if (state.remainingSec <= 0) {
+          state.remainingSec = state.autoRefreshSec;
+          checkForUpdates(true);
+        }
+        updateBadge();
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 8. Initialization & Event Listeners
+    // =========================================================================
+    function init() {
+      const kst = getKstNowParts();
+      state.calYear = kst.year;
+      state.calMonth = kst.month;
+
+      // Populate association dropdowns
+      const assocFilter = document.getElementById('assocFilter');
+      const formAssoc = document.getElementById('formAssoc');
+      ASSOCIATIONS.forEach(a => {
+        const opt1 = document.createElement('option');
+        opt1.value = a.id;
+        opt1.textContent = a.shortName;
+        assocFilter.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = a.id;
+        opt2.textContent = a.name;
+        formAssoc.appendChild(opt2);
+      });
+
+      document.getElementById('feedUrlInput').value = state.feedUrl || '';
+      document.getElementById('autoRefreshSelect').value = String(state.autoRefreshSec);
+      setupAutoRefresh(state.autoRefreshSec);
+
+      // Start live KST clock
+      const tick = () => {
+        document.getElementById('kstClock').textContent = getKstNowParts().displayTime;
+      };
+      tick();
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(tick, 1000);
+
+      // Tab buttons (desktop & mobile)
+      document.querySelectorAll('.tab-btn, .tab-btn-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // KPI quick filter
+      document.querySelectorAll('.kpi-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.filters.status = card.dataset.kpi;
+          renderAll();
+        });
+      });
+
+      // Status pills
+      document.querySelectorAll('.status-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.filters.status = pill.dataset.status;
+          renderAll();
+        });
+      });
+
+      // Search & Filters
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', e => {
+        state.filters.search = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !e.target.value);
+        renderAll();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.filters.search = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+      assocFilter.addEventListener('change', e => { state.filters.assoc = e.target.value; renderAll(); });
+      document.getElementById('formatFilter').addEventListener('change', e => { state.filters.format = e.target.value; renderAll(); });
+      document.getElementById('sortSelect').addEventListener('change', e => { state.filters.sort = e.target.value; renderAll(); });
+
+      const resetAllFilters = () => {
+        state.filters = { search: '', assoc: 'all', format: 'all', status: 'all', sort: 'smart' };
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        assocFilter.value = 'all';
+        document.getElementById('formatFilter').value = 'all';
+        document.getElementById('sortSelect').value = 'smart';
+        renderAll();
+      };
+      document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
+      document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+
+      // View mode toggle
+      const viewCardBtn = document.getElementById('viewCardBtn');
+      const viewTableBtn = document.getElementById('viewTableBtn');
+      viewCardBtn.addEventListener('click', () => {
+        state.viewMode = 'card';
+        viewCardBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs inline-flex items-center gap-1 cursor-pointer';
+        viewTableBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer';
+        renderAll();
+      });
+      viewTableBtn.addEventListener('click', () => {
+        state.viewMode = 'table';
+        viewTableBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs inline-flex items-center gap-1 cursor-pointer';
+        viewCardBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer';
+        renderAll();
+      });
+
+      // Refresh & Auto Refresh
+      document.getElementById('refreshBtn').addEventListener('click', () => checkForUpdates(false));
+      document.getElementById('autoRefreshSelect').addEventListener('change', e => {
+        const sec = Number(e.target.value) || 0;
+        setupAutoRefresh(sec);
+        showToast(sec > 0 ? `${sec / 60}분마다 자동 갱신됩니다.` : '수동 갱신 모드로 변경했습니다.');
+      });
+
+      // New notice banner
+      document.getElementById('showNewOnlyBtn').addEventListener('click', () => {
+        state.filters.status = 'new';
+        switchTab('list');
+        renderAll();
+      });
+      document.getElementById('dismissNewBannerBtn').addEventListener('click', () => {
+        state.newIds.clear();
+        safeSave(STORAGE_KEYS.newIds, []);
+        if (state.filters.status === 'new') state.filters.status = 'all';
+        renderAll();
+      });
+
+      // Calendar nav
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        state.calMonth--;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+        state.selectedDateStr = '';
+        renderAll();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        state.calMonth++;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+        state.selectedDateStr = '';
+        renderAll();
+      });
+      document.getElementById('todayMonthBtn').addEventListener('click', () => {
+        const t = getKstNowParts();
+        state.calYear = t.year;
+        state.calMonth = t.month;
+        state.selectedDateStr = t.dateStr;
+        renderAll();
+      });
+
+      // Detail modal
+      document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('detailModal').addEventListener('click', e => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+      document.getElementById('detailBookmarkBtn').addEventListener('click', () => {
+        if (state.detailId) toggleBookmark(state.detailId);
+      });
+      document.getElementById('detailIcsBtn').addEventListener('click', () => {
+        const c = state.competitions.find(x => x.id === state.detailId);
+        if (c) downloadIcs(c);
+      });
+      document.getElementById('detailShareBtn').addEventListener('click', () => {
+        const c = state.competitions.find(x => x.id === state.detailId);
+        if (!c) return;
+        const assocName = (ASSOC_MAP[c.association] || {}).name || c.association;
+        copyToClipboard(`[${assocName}] ${c.title}\n일정: ${formatDateRange(c.startDate, c.endDate)}\n장소: ${c.location} (${c.format})\n링크: ${c.url || ''}`, '대회 정보를 클립보드에 복사했습니다.');
+      });
+      document.getElementById('detailEditBtn').addEventListener('click', () => {
+        const c = state.competitions.find(x => x.id === state.detailId);
+        if (!c) return;
+        closeDetailModal();
+        openFormModal(c);
+      });
+      document.getElementById('detailDeleteBtn').addEventListener('click', () => {
+        if (!state.detailId) return;
+        state.competitions = state.competitions.filter(x => x.id !== state.detailId);
+        state.bookmarks.delete(state.detailId);
+        state.newIds.delete(state.detailId);
+        safeSave(STORAGE_KEYS.competitions, state.competitions);
+        safeSave(STORAGE_KEYS.bookmarks, [...state.bookmarks]);
+        safeSave(STORAGE_KEYS.newIds, [...state.newIds]);
+        closeDetailModal();
+        renderAll();
+        showToast('대회 공지를 삭제했습니다.');
+      });
+
+      // Add/Edit Form modal
+      document.getElementById('openAddModalBtn').addEventListener('click', () => openFormModal(null));
+      document.getElementById('closeFormModalBtn').addEventListener('click', closeFormModal);
+      document.getElementById('cancelFormBtn').addEventListener('click', closeFormModal);
+      document.getElementById('formModal').addEventListener('click', e => {
+        if (e.target.id === 'formModal') closeFormModal();
+      });
+      document.getElementById('compForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('formId').value;
+        const startDate = document.getElementById('formStartDate').value;
+        const endDate = document.getElementById('formEndDate').value || startDate;
+        const todayStr = getKstNowParts().dateStr;
+        const payload = {
+          id: id || `custom-${Date.now()}`,
+          title: document.getElementById('formTitle').value.trim(),
+          association: document.getElementById('formAssoc').value,
+          format: document.getElementById('formFormat').value,
+          startDate,
+          endDate: endDate < startDate ? startDate : endDate,
+          regStart: document.getElementById('formRegStart').value,
+          regEnd: document.getElementById('formRegEnd').value,
+          location: document.getElementById('formLocation').value.trim(),
+          url: document.getElementById('formUrl').value.trim() || (ASSOC_MAP[document.getElementById('formAssoc').value] || {}).url || '',
+          noticeDate: todayStr,
+          notes: document.getElementById('formNotes').value.trim()
+        };
+
+        if (id) {
+          const idx = state.competitions.findIndex(c => c.id === id);
+          if (idx !== -1) state.competitions[idx] = { ...state.competitions[idx], ...payload };
+          addLog(`대회 공지 수정: ${payload.title}`, 'info');
+          showToast('대회 공지를 수정했습니다.', 'success');
+        } else {
+          state.competitions.unshift(payload);
+          state.newIds.add(payload.id);
+          safeSave(STORAGE_KEYS.newIds, [...state.newIds]);
+          addLog(`신규 대회 공지 등록: ${payload.title}`, 'success');
+          showToast('새 대회 공지가 등록되었습니다!', 'success');
+        }
+        safeSave(STORAGE_KEYS.competitions, state.competitions);
+        closeFormModal();
+        renderAll();
+      });
+
+      // Feed Sync & JSON Import/Export
+      document.getElementById('saveAndSyncFeedBtn').addEventListener('click', () => {
+        const val = document.getElementById('feedUrlInput').value.trim();
+        state.feedUrl = val;
+        safeSave(STORAGE_KEYS.feedUrl, val);
+        checkForUpdates(false);
+      });
+      document.getElementById('copySchemaBtn').addEventListener('click', () => {
+        copyToClipboard(JSON.stringify([{
+          title: '2027 전국 줄넘기 선수권대회',
+          association: 'WSRF',
+          startDate: '2027-03-20',
+          endDate: '2027-03-20',
+          regStart: '2027-01-10',
+          regEnd: '2027-02-28',
+          location: '세종시민체육관',
+          format: '오프라인',
+          url: 'https://www.wsrf.co.kr/comp/',
+          noticeDate: '2026-12-22'
+        }], null, 2), '피드 JSON 예시를 복사했습니다.');
+      });
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        const raw = document.getElementById('jsonPasteInput').value.trim();
+        if (!raw) {
+          showToast('가져올 JSON 내용을 입력해 주세요.', 'warn');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const count = mergeCompetitions(Array.isArray(parsed) ? parsed : [parsed], 'JSON 직접 가져오기');
+          if (count > 0) document.getElementById('jsonPasteInput').value = '';
+        } catch (err) {
+          showToast(`JSON 문법 오류: ${err.message}`, 'error');
+        }
+      });
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.competitions, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `jumprope_competitions_${getKstNowParts().dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('전체 대회 데이터를 JSON으로 내보냈습니다.', 'success');
+      });
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        state.competitions = JSON.parse(JSON.stringify(INITIAL_COMPETITIONS));
+        state.newIds.clear();
+        safeSave(STORAGE_KEYS.competitions, state.competitions);
+        safeSave(STORAGE_KEYS.newIds, []);
+        addLog('초기 검증 데이터(26건)로 복원했습니다.', 'info');
+        renderAll();
+        showToast('초기 검증 데이터로 복원했습니다.', 'success');
+      });
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        state.syncLogs = [];
+        safeSave(STORAGE_KEYS.syncLogs, []);
+        renderSyncLogs();
+      });
+
+      // ESC closes modals
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeDetailModal();
+          closeFormModal();
+        }
+      });
+
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
