@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="줄넘기 대회" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M16 36c6-16 14 16 20 0s8-12 12-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M16 36c6-16 14 16 20 0s8-12 12-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>줄넘기 대회 통합 알림판 | K-Jump Rope Hub</title>
+  <title>줄넘기 · 3×3 큐브 대회 통합 알림판</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -84,7 +84,7 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">줄넘기 대회 통합 알림판</h1>
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">줄넘기 · 3×3 큐브 대회 통합 알림판</h1>
               <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
                 KST 기준
@@ -169,6 +169,16 @@
 
     <!-- TAB 1: 통합 현황 -->
     <section id="tab-list" class="space-y-5">
+      <!-- Sport Switcher Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 p-2.5 sm:px-4 shadow-xs">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="sportPills">
+          <button data-sport="all" type="button" class="sport-pill whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white cursor-pointer transition">전체 종목</button>
+          <button data-sport="줄넘기" type="button" class="sport-pill whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition">줄넘기</button>
+          <button data-sport="큐브" type="button" class="sport-pill whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition">3×3 큐브</button>
+        </div>
+        <div class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">종목을 눌러 줄넘기·큐브 대회를 따로 또는 함께 확인하세요</div>
+      </div>
+
       <!-- KPI Cards -->
       <div class="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3" id="kpiGrid">
         <button data-kpi="all" class="kpi-card text-left bg-white rounded-2xl p-3.5 border border-slate-200 hover:border-blue-400 transition cursor-pointer shadow-xs">
@@ -223,7 +233,7 @@
         <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="text-sm font-bold text-slate-900">월별 줄넘기 대회 분포 (2026~2027)</h2>
+              <h2 class="text-sm font-bold text-slate-900">월별 대회 분포 (줄넘기·3×3 큐브, 2026~2027)</h2>
               <p class="text-xs text-slate-500">현재 등록된 협회·연맹 공식 일정 기준</p>
             </div>
             <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">막대: 대회 수</span>
@@ -627,7 +637,14 @@
       { id: 'KRF', name: '한국줄넘기연맹', shortName: '한국줄넘기연맹', region: '국내', color: '#4f46e5', url: 'http://www.koreaskipping.com/', desc: 'Korea Open 랭킹전 및 주니어·유소년 워크숍 안내' },
       { id: 'KOREA_ROPE', name: '한국줄넘기협회', shortName: '한국줄넘기협회', region: '국내', color: '#0d9488', url: 'http://korearope.org/', desc: '시·도 협회 지도자 연수 및 주니어 자격심사·대회 공지' },
       { id: 'KSSA', name: '대한체육줄넘기협회 (KSSA)', shortName: '대한체육줄넘기협회', region: '국내', color: '#65a30d', url: 'https://www.k-ssa.co.kr/', desc: '협회장배 줄넘기대회 및 온·오프라인 급수심사 안내' },
-      { id: 'AJRU', name: '아시아줄넘기연맹 (AJRU)', shortName: 'AJRU (아시아)', region: '국제', color: '#e11d48', url: 'https://www.ajru.sport/', desc: '아시아 줄넘기 선수권대회 및 국제 공인 이벤트 총괄' }
+      { id: 'AJRU', name: '아시아줄넘기연맹 (AJRU)', shortName: 'AJRU (아시아)', region: '국제', color: '#e11d48', url: 'https://www.ajru.sport/', desc: '아시아 줄넘기 선수권대회 및 국제 공인 이벤트 총괄' },
+      {"id": "WCA", "name": "세계큐브협회 (WCA)", "shortName": "WCA 공인", "region": "국제", "sport": "큐브", "color": "#2563eb", "url": "https://www.worldcubeassociation.org/competitions?region=Korea%2C+Republic+of", "desc": "국제 공식 기록·랭킹이 등재되는 세계 표준 스피드큐빙 연맹 (2년 주기 세계선수권대회 개최)"},
+      {"id": "KCCU", "name": "한국큐브문화진흥회 (KCCU)", "shortName": "KCCU (WCA 한국)", "region": "국내", "sport": "큐브", "color": "#059669", "url": "https://www.kccu.kr/", "desc": "국내 WCA 공인 대회(Korea Open, Seoul/Ansan/Osong 등) 주요 주관·지원 단체"},
+      {"id": "AMSA", "name": "아시아마인드스포츠협회 (AMSA)", "shortName": "AMSA (아시아)", "region": "국제", "sport": "큐브", "color": "#7c3aed", "url": "https://www.speedcubersdigest.com/p/wca-cancels-the-2026-asian-championship", "desc": "2027 아시아 스피드큐빙 선수권대회(총상금 $100,000) 주최 — WCA와 별도 규정 운영"},
+      {"id": "KCA", "name": "(사)한국큐브협회 (KCA)", "shortName": "한국큐브협회", "region": "국내", "sport": "큐브", "color": "#ea580c", "url": "https://koreacubeassociation.org/", "desc": "큐브마스터대회, 블라인드 3×3×3 및 학생·오픈 국내 대회 운영"},
+      {"id": "KBG", "name": "코리아보드게임즈 (파주슈필 등)", "shortName": "코리아보드게임즈", "region": "국내", "sport": "큐브", "color": "#db2777", "url": "https://www.koreaboardgames.com/", "desc": "스피드 큐브 챔피언십 등 오프라인 축제 연계 3×3×3 대회 개최"},
+      {"id": "CCK", "name": "큐빙클럽코리아 (CCK)", "shortName": "CCK (지역·클럽)", "region": "지역", "sport": "큐브", "color": "#0891b2", "url": "https://payment.cubingclub.com/", "desc": "서울·시흥 등 국내 지역·비공인 스피드큐빙 대회 및 모임 운영"},
+      {"id": "LOCAL", "name": "지자체·청소년센터·지역대회", "shortName": "지역·청소년", "region": "지역", "sport": "큐브", "color": "#65a30d", "url": "https://www.xn--sh1b77gg6iba179f.com/", "desc": "울산 이화정청소년창작센터(CUBEX) 등 지자체·청소년기관·지역 주최 3×3×3 대회"}
     ];
 
     const ASSOC_MAP = Object.fromEntries(ASSOCIATIONS.map(a => [a.id, a]));
@@ -1011,13 +1028,36 @@
         noticeDate: '2026-02-01',
         notes: 'IJRU Recognized Event. 등록 마감: 2026-03-10.'
       }
+    ,
+      // === 3×3 Cube Competitions (WCA / KCCU / AMSA / KCA / KBG / CCK / Local) ===
+      {"id": "amsa-2027-asian", "title": "AMSA Asian Speed Cubing Championships 2027", "association": "AMSA", "sport": "큐브", "startDate": "2027-01-21", "endDate": "2027-01-24", "regStart": "", "regEnd": "", "location": "아시아 (개최 도시 공식 채널 추후 공지)", "format": "국제 오프라인", "url": "https://whatstheplanplease.com/2026/08/17/sports-inaugural-asian-speed-cubing-championships-2027-officially-unveiled-by-asian-mind-sports-association/", "noticeDate": "2027-01-21", "notes": "[종목: 3×3×3, 3×3 OH, 2×2×2, Pyraminx, Square-1] 총상금 USD 100,000 (개인 $30k / 국가·지역팀 $10k / 클럽 $60k). WCA 공식 기록과는 별도 시스템으로 운영됩니다."},
+      {"id": "wca-2027-worlds", "title": "MoYu WCA World Championship 2027 (세계선수권)", "association": "WCA", "sport": "큐브", "startDate": "2027-07-22", "endDate": "2027-07-25", "regStart": "2026-12-20", "regEnd": "2027-03-31", "location": "Uppsala, Sweden (IFU Arena)", "format": "국제 오프라인", "url": "https://wcaworlds27.com/", "noticeDate": "2026-12-20", "notes": "[종목: 3×3×3 포함 WCA 전 종목 (결승: 7/25)] 현재 Phase 3 접수중 (2026-12-20 ~ 2027-03-31). 3×3×3 평균 1:00.00 미만 공식 기록 보유자 참가 가능. 정원 2,000명 / 참가비 1,300 SEK."},
+      {"id": "wca-2026-korean-champ", "title": "2026 한국 큐브 선수권대회 (Korean Championship 2026)", "association": "WCA", "sport": "큐브", "startDate": "2026-12-05", "endDate": "2026-12-06", "regStart": "", "regEnd": "", "location": "서울 중구구민회관", "format": "국내 오프라인", "url": "https://www.fedagogy.com/pages/news/index.php?post=3", "noticeDate": "2026-12-05", "notes": "[종목: 3×3×3 큐브 결승 포함 WCA 종목] 2026년 한국 큐브 선수권대회 (3×3 결승 둘째 날 진행)."},
+      {"id": "kccu-2026-secret-hwawon", "title": "Secret Hwawon 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-11-14", "endDate": "2026-11-15", "regStart": "", "regEnd": "", "location": "대구광역시 화원 지역", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-11-14", "notes": "[종목: 3×3×3, 2×2×2, 4×4×4, 5×5×5 등 (WCA 공인)] 한국큐브문화진흥회(KCCU) 대구 화원 지역 WCA 공인 대회."},
+      {"id": "local-2026-ulsan-cubex", "title": "제2회 울산 청소년 큐브대회 CUBEX(큐벡스)", "association": "LOCAL", "sport": "큐브", "startDate": "2026-11-14", "endDate": "2026-11-14", "regStart": "2026-09-14", "regEnd": "2026-10-24", "location": "울산 북구 이화정청소년창작센터", "format": "지역 오프라인", "url": "https://www.xn--sh1b77gg6iba179f.com/program.html?query=view&id=260&page=1&list_state=0", "noticeDate": "2026-09-14", "notes": "[종목: 3×3×3 큐브 (초등 저/고학년·중·고등부)] 울산 지역 청소년 큐브대회. 참가비 35,000원, 개인 큐브 지참."},
+      {"id": "cck-2026-seoul-cubicle", "title": "The Cubicle x CCK in Seoul 2026", "association": "CCK", "sport": "큐브", "startDate": "2026-05-29", "endDate": "2026-05-29", "regStart": "", "regEnd": "", "location": "서울시립보라매 청소년센터 공연장", "format": "지역 오프라인", "url": "https://payment.cubingclub.com/", "noticeDate": "2026-05-29", "notes": "[종목: 3×3×3 큐브 등 (지역·비공인)] 큐빙클럽코리아(CCK) 주최 서울 지역 큐브 대회."},
+      {"id": "cck-2026-siheung-mtm", "title": "Siheung Minor to Major 2026", "association": "CCK", "sport": "큐브", "startDate": "2026-03-27", "endDate": "2026-03-27", "regStart": "", "regEnd": "", "location": "경기도 시흥시", "format": "지역 오프라인", "url": "https://payment.cubingclub.com/", "noticeDate": "2026-03-27", "notes": "[종목: 3×3×3 큐브 등 (지역·비공인)] 큐빙클럽코리아(CCK) 주최 시흥 지역 큐브 대회."},
+      {"id": "kca-2026-master", "title": "2026 큐브마스터대회", "association": "KCA", "sport": "큐브", "startDate": "2026-11-27", "endDate": "2026-11-29", "regStart": "2026-10-31", "regEnd": "2026-11-06", "location": "서울 목동중앙본로 119 한국큐브협회", "format": "국내 오프라인", "url": "https://koreacubeassociation.org/edu/notice/edunotice/1718fa1b-e4be-4cf8-bcd8-96c26f4e0992", "noticeDate": "2026-10-31", "notes": "[종목: 3×3×3 큐브, 블라인드 3×3×3(점자)] 27일(금) 블라인드 / 28일(토) 학생 / 29일(일) 오픈대회. 참가비 6만원(블라인드 이벤트 1만원)."},
+      {"id": "kccu-2026-trick-blind", "title": "Trick or Blind Seoul 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-10-31", "endDate": "2026-10-31", "regStart": "", "regEnd": "", "location": "서울특별시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-10-31", "notes": "[종목: WCA 공인 (3×3×3 계열·블라인드)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kccu-2026-okcheon", "title": "Okay Okcheon 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-10-17", "endDate": "2026-10-18", "regStart": "", "regEnd": "", "location": "충청북도 옥천군", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-10-17", "notes": "[종목: WCA 공인 (3×3×3 등)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kccu-2026-ansan-autumn", "title": "Ansan Autumn 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-09-19", "endDate": "2026-09-19", "regStart": "", "regEnd": "", "location": "경기도 안산시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-09-19", "notes": "[종목: WCA 공인 (3×3×3 등)] 피라밍크스 한국 평균 기록 달성 대회."},
+      {"id": "kccu-2026-korea-open", "title": "Korea Open 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-08-15", "endDate": "2026-08-17", "regStart": "", "regEnd": "", "location": "대한민국", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-08-15", "notes": "[종목: WCA 공인 (3×3×3 포함 주요 종목)] 7×7×7 한국 평균/단일 기록, 클락 한국 평균 기록 달성."},
+      {"id": "kccu-2026-seoul-summer", "title": "Seoul Summer 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-07-19", "endDate": "2026-07-19", "regStart": "", "regEnd": "", "location": "서울특별시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-07-19", "notes": "[종목: WCA 공인 (3×3×3 등)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kccu-2026-osong", "title": "Uhseo Osong 2026 (오송)", "association": "KCCU", "sport": "큐브", "startDate": "2026-06-13", "endDate": "2026-06-13", "regStart": "", "regEnd": "", "location": "충청북도 청주시 오송읍 (세종 인근)", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-06-13", "notes": "[종목: WCA 공인 (3×3×3 등)] 세종·오송권 WCA 공인 대회."},
+      {"id": "kccu-2026-jinju", "title": "Hamoye Jinju 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-05-16", "endDate": "2026-05-17", "regStart": "", "regEnd": "", "location": "경상남도 진주시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-05-16", "notes": "[종목: WCA 공인 (3×3×3 등)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kbg-2026-paju", "title": "제1회 스피드 큐브 챔피언십 (파주슈필)", "association": "KBG", "sport": "큐브", "startDate": "2026-05-09", "endDate": "2026-05-10", "regStart": "2026-04-13", "regEnd": "2026-04-28", "location": "경기미래교육 파주캠퍼스 콘서트홀", "format": "국내 오프라인", "url": "https://www.koreaboardgames.com/magazine/menuDetail?boardCd=news&postNo=805", "noticeDate": "2026-04-13", "notes": "[종목: 3×3×3 큐브 (초등부/일반부)] 참가비: 라이선스 보유자 35,000원 / 미보유자 50,000원."},
+      {"id": "kccu-2026-anyang", "title": "Anyang Haseyo 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-04-26", "endDate": "2026-04-26", "regStart": "", "regEnd": "", "location": "경기도 안양시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-04-26", "notes": "[종목: WCA 공인 (3×3×3 등)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kccu-2026-seoul-spring", "title": "Seoul Spring 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-03-22", "endDate": "2026-03-22", "regStart": "", "regEnd": "", "location": "서울특별시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-03-22", "notes": "[종목: WCA 공인 (3×3×3 등)] 한국큐브문화진흥회(KCCU) WCA 공인 대회 기록."},
+      {"id": "kccu-2026-jeju", "title": "Cube Camp in Jeju 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-02-21", "endDate": "2026-02-22", "regStart": "", "regEnd": "", "location": "제주특별자치도", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-02-21", "notes": "[종목: WCA 공인 (3×3×3 등)] 4×4×4 한국 단일 기록 달성."},
+      {"id": "kccu-2026-ansan-fav", "title": "Ansan Favorites 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-02-07", "endDate": "2026-02-07", "regStart": "", "regEnd": "", "location": "경기도 안산시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-02-07", "notes": "[종목: WCA 공인 (3×3×3 등)] 2×2×2, 5×5×5, 3×3 BLD, 클락 한국 기록 달성."},
+      {"id": "kccu-2026-seoul-winter", "title": "Seoul Winter 2026", "association": "KCCU", "sport": "큐브", "startDate": "2026-01-17", "endDate": "2026-01-18", "regStart": "", "regEnd": "", "location": "서울특별시", "format": "국내 오프라인", "url": "https://www.kccu.kr/%EA%B3%B5%EC%9D%B8-%EB%8C%80%ED%9A%8C-%EA%B0%9C%EC%B5%9C", "noticeDate": "2026-01-17", "notes": "[종목: WCA 공인 (3×3×3 등)] 4×4×4 세계 평균 기록 등 다수 기록 달성."}
     ];
 
     // =========================================================================
     // 3. Storage & App State
     // =========================================================================
     const STORAGE_KEYS = {
-      competitions: 'kr_jumprope_hub_comps_v1',
+      competitions: 'kr_jumprope_cube_hub_comps_v2',
       bookmarks: 'kr_jumprope_hub_bookmarks_v1',
       newIds: 'kr_jumprope_hub_newids_v1',
       feedUrl: 'kr_jumprope_hub_feedurl_v1',
@@ -1049,12 +1089,13 @@
       newIds: new Set(safeLoad(STORAGE_KEYS.newIds, [])),
       feedUrl: safeLoad(STORAGE_KEYS.feedUrl, ''),
       syncLogs: safeLoad(STORAGE_KEYS.syncLogs, []),
-      lastChecked: safeLoad(STORAGE_KEYS.lastChecked, '2026-12-21 16:17:00 KST (초기 검증 데이터)'),
+      lastChecked: safeLoad(STORAGE_KEYS.lastChecked, '2026-12-28 14:44 KST (줄넘기+큐브 통합)'),
       autoRefreshSec: Number(safeLoad(STORAGE_KEYS.autoRefresh, 0)) || 0,
       remainingSec: 0,
       activeTab: 'list',
       viewMode: 'card',
       filters: {
+        sport: 'all',
         search: '',
         assoc: 'all',
         format: 'all',
@@ -1232,8 +1273,10 @@
       });
 
       const filtered = enriched.filter(c => {
+        const compSport = c.sport || (c._assocObj && c._assocObj.sport) || '줄넘기';
+        if (state.filters.sport !== 'all' && compSport !== state.filters.sport) return false;
         if (state.filters.assoc !== 'all' && c.association !== state.filters.assoc) return false;
-        if (state.filters.format !== 'all' && c.format !== state.filters.format) return false;
+        if (state.filters.format !== 'all' && c.format !== state.filters.format && !(state.filters.format === '오프라인' && String(c.format || '').includes('오프라인'))) return false;
         if (state.filters.status === 'active' && c._status === 'ended') return false;
         if (state.filters.status === 'new' && !c._isNew) return false;
         if (state.filters.status === 'bookmarked' && !c._isBookmarked) return false;
@@ -1476,6 +1519,7 @@
                     <span class="w-1.5 h-1.5 rounded-full ${meta.dot}"></span>
                     ${meta.label}
                   </span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${(c.sport || c._assocObj.sport) === '큐브' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">${(c.sport || c._assocObj.sport) === '큐브' ? '3×3 큐브' : '줄넘기'}</span>
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 tabular-nums">${dday}</span>
                   ${newTag}
                 </div>
@@ -2057,6 +2101,20 @@
       });
 
       // Status pills
+      document.getElementById('sportPills').addEventListener('click', e => {
+        const btn = e.target.closest('.sport-pill');
+        if (!btn) return;
+        state.filters.sport = btn.dataset.sport;
+        document.querySelectorAll('.sport-pill').forEach(b => {
+          const active = b.dataset.sport === state.filters.sport;
+          b.classList.toggle('bg-slate-900', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-100', !active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        renderAll();
+      });
+
       document.querySelectorAll('.status-pill').forEach(pill => {
         pill.addEventListener('click', () => {
           state.filters.status = pill.dataset.status;
@@ -2083,7 +2141,8 @@
       document.getElementById('sortSelect').addEventListener('change', e => { state.filters.sort = e.target.value; renderAll(); });
 
       const resetAllFilters = () => {
-        state.filters = { search: '', assoc: 'all', format: 'all', status: 'active', sort: 'smart' };
+        state.filters = { sport: 'all', search: '', assoc: 'all', format: 'all', status: 'active', sort: 'smart' };
+      document.querySelectorAll('.sport-pill').forEach(b => { const on = b.dataset.sport === 'all'; b.classList.toggle('bg-slate-900', on); b.classList.toggle('text-white', on); b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-600', !on); });
         searchInput.value = '';
         clearSearchBtn.classList.add('hidden');
         assocFilter.value = 'all';
