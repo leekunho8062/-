@@ -1455,6 +1455,7 @@
         return;
       }
 
+      if (typeof Chart === 'undefined') return;
       monthlyChart = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -2354,7 +2355,7 @@
         state.newIds.clear();
         safeSave(STORAGE_KEYS.competitions, state.competitions);
         safeSave(STORAGE_KEYS.newIds, []);
-        addLog('초기 검증 데이터(26건)로 복원했습니다.', 'info');
+        addLog(`초기 검증 데이터(${INITIAL_COMPETITIONS.length}건)로 복원했습니다.`, 'info');
         renderAll();
         showToast('초기 검증 데이터로 복원했습니다.', 'success');
       });
