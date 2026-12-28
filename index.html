@@ -269,7 +269,10 @@
             </select>
             <select id="formatFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
               <option value="all">모든 형식</option>
-              <option value="오프라인">오프라인</option>
+              <option value="오프라인">오프라인 전체</option>
+              <option value="국내 오프라인">국내 오프라인</option>
+              <option value="지역 오프라인">지역 오프라인</option>
+              <option value="국제 오프라인">국제 오프라인</option>
               <option value="온라인">온라인</option>
               <option value="혼합">온·오프라인 혼합</option>
             </select>
@@ -390,10 +393,10 @@
     <section id="tab-associations" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">국내·국제 주요 줄넘기 협회 및 연맹</h2>
+          <h2 class="text-base font-extrabold text-slate-900">국내·국제 주요 줄넘기·3×3 큐브 협회 및 연맹</h2>
           <p class="text-xs text-slate-500 mt-0.5">공식 홈페이지 바로가기와 현재 등록된 대회 공지 현황입니다. 협회 카드를 눌러 해당 대회만 필터링할 수 있습니다.</p>
         </div>
-        <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tabular-nums" id="assocTotalBadge">10개 기관 등록</span>
+        <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tabular-nums" id="assocTotalBadge">17개 기관 등록</span>
       </div>
       <div id="associationsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
@@ -552,7 +555,14 @@
           <label for="formTitle" class="block text-xs font-bold text-slate-700 mb-1">대회명 <span class="text-rose-500">*</span></label>
           <input id="formTitle" type="text" required placeholder="예: 2027 세종시협회장배 전국 줄넘기대회" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="formSport" class="block text-xs font-bold text-slate-700 mb-1">종목</label>
+            <select id="formSport" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500">
+              <option value="줄넘기">줄넘기</option>
+              <option value="큐브">3×3 큐브</option>
+            </select>
+          </div>
           <div>
             <label for="formAssoc" class="block text-xs font-bold text-slate-700 mb-1">주최 협회·연맹 <span class="text-rose-500">*</span></label>
             <select id="formAssoc" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500"></select>
@@ -561,6 +571,9 @@
             <label for="formFormat" class="block text-xs font-bold text-slate-700 mb-1">진행 형식</label>
             <select id="formFormat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500">
               <option value="오프라인">오프라인</option>
+              <option value="국내 오프라인">국내 오프라인</option>
+              <option value="지역 오프라인">지역 오프라인</option>
+              <option value="국제 오프라인">국제 오프라인</option>
               <option value="온라인">온라인</option>
               <option value="혼합">혼합</option>
             </select>
@@ -1327,13 +1340,16 @@
     // =========================================================================
     function renderAll() {
       const { allEnriched, filtered } = getFilteredCompetitions();
-      renderKPIs(allEnriched);
-      renderSpotlight(allEnriched);
-      renderChart(allEnriched);
+      const sportScoped = state.filters.sport === 'all'
+        ? allEnriched
+        : allEnriched.filter(c => (c.sport || (c._assocObj && c._assocObj.sport) || '줄넘기') === state.filters.sport);
+      renderKPIs(sportScoped);
+      renderSpotlight(sportScoped);
+      try { renderChart(sportScoped); } catch (e) { /* Chart.js CDN unavailable */ }
       renderCards(filtered);
       renderTable(filtered);
-      renderCalendar(allEnriched);
-      renderAssociations(allEnriched);
+      renderCalendar(sportScoped);
+      renderAssociations(sportScoped);
       renderSyncLogs();
       updateBadges(filtered.length);
       if (window.lucide) lucide.createIcons();
@@ -1589,6 +1605,7 @@
             <td class="px-4 py-3 whitespace-nowrap">
               <div class="flex items-center gap-1.5">
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${meta.badge}">${meta.label}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${(c.sport || c._assocObj.sport) === '큐브' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">${(c.sport || c._assocObj.sport) === '큐브' ? '3×3 큐브' : '줄넘기'}</span>
                 <span class="text-xs font-bold text-slate-600 tabular-nums">${dday}</span>
                 ${c._isNew ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold">NEW</span>' : ''}
               </div>
@@ -1696,9 +1713,12 @@
     }
 
     function renderAssociations(all) {
-      document.getElementById('assocTotalBadge').textContent = `${ASSOCIATIONS.length}개 기관 등록`;
+      const visibleAssocs = state.filters.sport === 'all'
+        ? ASSOCIATIONS
+        : ASSOCIATIONS.filter(a => (a.sport || '줄넘기') === state.filters.sport);
+      document.getElementById('assocTotalBadge').textContent = `${visibleAssocs.length}개 기관 등록`;
       const grid = document.getElementById('associationsGrid');
-      grid.innerHTML = ASSOCIATIONS.map(a => {
+      grid.innerHTML = visibleAssocs.map(a => {
         const count = all.filter(c => c.association === a.id).length;
         const upcoming = all.filter(c => c.association === a.id && c._status !== 'ended').length;
         return `
@@ -1769,6 +1789,12 @@
     };
 
     window.filterByAssoc = function(assocId) {
+      const assocObj = ASSOC_MAP[assocId];
+      if (assocObj) {
+        state.filters.sport = assocObj.sport || '줄넘기';
+        syncSportPills();
+        populateAssocFilter(state.filters.sport);
+      }
       state.filters.assoc = assocId;
       document.getElementById('assocFilter').value = assocId;
       switchTab('list');
@@ -1840,7 +1866,9 @@
       document.getElementById('formModalTitle').textContent = comp ? '대회 공지 수정' : '새 대회 공지 등록';
       document.getElementById('formId').value = comp ? comp.id : '';
       document.getElementById('formTitle').value = comp ? comp.title : '';
-      document.getElementById('formAssoc').value = comp ? comp.association : 'WSRF';
+      const initSport = comp ? (comp.sport || (ASSOC_MAP[comp.association] && ASSOC_MAP[comp.association].sport) || '줄넘기') : (state.filters.sport === '큐브' ? '큐브' : '줄넘기');
+      document.getElementById('formSport').value = initSport;
+      populateFormAssoc(initSport, comp ? comp.association : null);
       document.getElementById('formFormat').value = comp ? comp.format : '오프라인';
       document.getElementById('formStartDate').value = comp ? comp.startDate : '';
       document.getElementById('formEndDate').value = comp ? (comp.endDate || comp.startDate) : '';
@@ -1927,16 +1955,20 @@
         const key = `${String(raw.title).trim()}|${String(raw.startDate).trim()}`;
         if (existingKeys.has(key)) return;
         const newId = raw.id || `imported-${Date.now()}-${idx}`;
+        const safeAssoc = ASSOC_MAP[raw.association] ? raw.association : 'WSRF';
+        const inferredSport = (raw.sport === '큐브' || raw.sport === '줄넘기') ? raw.sport : ((ASSOC_MAP[safeAssoc] && ASSOC_MAP[safeAssoc].sport) || '줄넘기');
+        const validFormats = ['오프라인', '국내 오프라인', '지역 오프라인', '국제 오프라인', '온라인', '혼합'];
         const item = {
           id: newId,
           title: String(raw.title).trim(),
-          association: ASSOC_MAP[raw.association] ? raw.association : 'WSRF',
+          association: safeAssoc,
+          sport: inferredSport,
           startDate: String(raw.startDate).trim(),
           endDate: String(raw.endDate || raw.startDate).trim(),
           regStart: String(raw.regStart || '').trim(),
           regEnd: String(raw.regEnd || '').trim(),
           location: String(raw.location || '미기재').trim(),
-          format: ['오프라인', '온라인', '혼합'].includes(raw.format) ? raw.format : '오프라인',
+          format: validFormats.includes(raw.format) ? raw.format : '오프라인',
           url: String(raw.url || (ASSOC_MAP[raw.association] || {}).url || '').trim(),
           noticeDate: String(raw.noticeDate || todayStr).trim(),
           notes: String(raw.notes || '').trim()
@@ -2065,25 +2097,54 @@
     // =========================================================================
     // 8. Initialization & Event Listeners
     // =========================================================================
+    function syncSportPills() {
+      document.querySelectorAll('.sport-pill').forEach(b => {
+        const active = b.dataset.sport === state.filters.sport;
+        b.classList.toggle('bg-slate-900', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-slate-100', !active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+    }
+
+    function populateAssocFilter(sport = 'all') {
+      const sel = document.getElementById('assocFilter');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="all">모든 협회·연맹</option>';
+      const list = sport === 'all' ? ASSOCIATIONS : ASSOCIATIONS.filter(a => (a.sport || '줄넘기') === sport);
+      list.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = a.shortName;
+        sel.appendChild(opt);
+      });
+      sel.value = list.some(a => a.id === prev) ? prev : 'all';
+    }
+
+    function populateFormAssoc(sport = '줄넘기', selectedId = null) {
+      const sel = document.getElementById('formAssoc');
+      if (!sel) return;
+      const list = ASSOCIATIONS.filter(a => (a.sport || '줄넘기') === sport);
+      sel.innerHTML = '';
+      list.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = a.name;
+        sel.appendChild(opt);
+      });
+      if (selectedId && list.some(a => a.id === selectedId)) sel.value = selectedId;
+      else if (list.length) sel.value = list[0].id;
+    }
+
     function init() {
       const kst = getKstNowParts();
       state.calYear = kst.year;
       state.calMonth = kst.month;
 
-      // Populate association dropdowns
-      const assocFilter = document.getElementById('assocFilter');
-      const formAssoc = document.getElementById('formAssoc');
-      ASSOCIATIONS.forEach(a => {
-        const opt1 = document.createElement('option');
-        opt1.value = a.id;
-        opt1.textContent = a.shortName;
-        assocFilter.appendChild(opt1);
-
-        const opt2 = document.createElement('option');
-        opt2.value = a.id;
-        opt2.textContent = a.name;
-        formAssoc.appendChild(opt2);
-      });
+      // Populate association dropdowns dynamically by sport
+      populateAssocFilter(state.filters.sport);
+      populateFormAssoc(document.getElementById('formSport').value || '줄넘기');
 
       document.getElementById('feedUrlInput').value = state.feedUrl || '';
       document.getElementById('autoRefreshSelect').value = String(state.autoRefreshSec);
@@ -2115,14 +2176,21 @@
         const btn = e.target.closest('.sport-pill');
         if (!btn) return;
         state.filters.sport = btn.dataset.sport;
-        document.querySelectorAll('.sport-pill').forEach(b => {
-          const active = b.dataset.sport === state.filters.sport;
-          b.classList.toggle('bg-slate-900', active);
-          b.classList.toggle('text-white', active);
-          b.classList.toggle('bg-slate-100', !active);
-          b.classList.toggle('text-slate-600', !active);
-        });
+        state.filters.assoc = 'all';
+        syncSportPills();
+        populateAssocFilter(state.filters.sport);
+        document.getElementById('assocFilter').value = 'all';
         renderAll();
+      });
+
+      document.getElementById('formSport').addEventListener('change', e => {
+        populateFormAssoc(e.target.value);
+      });
+      document.getElementById('formAssoc').addEventListener('change', e => {
+        const assocObj = ASSOC_MAP[e.target.value];
+        if (assocObj) {
+          document.getElementById('formSport').value = assocObj.sport || '줄넘기';
+        }
       });
 
       document.querySelectorAll('.status-pill').forEach(pill => {
@@ -2152,7 +2220,7 @@
 
       const resetAllFilters = () => {
         state.filters = { sport: 'all', search: '', assoc: 'all', format: 'all', status: 'active', sort: 'smart' };
-      document.querySelectorAll('.sport-pill').forEach(b => { const on = b.dataset.sport === 'all'; b.classList.toggle('bg-slate-900', on); b.classList.toggle('text-white', on); b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-600', !on); });
+      syncSportPills(); populateAssocFilter('all');
         searchInput.value = '';
         clearSearchBtn.classList.add('hidden');
         assocFilter.value = 'all';
@@ -2275,6 +2343,7 @@
           id: id || `custom-${Date.now()}`,
           title: document.getElementById('formTitle').value.trim(),
           association: document.getElementById('formAssoc').value,
+          sport: document.getElementById('formSport').value || (ASSOC_MAP[document.getElementById('formAssoc').value] && ASSOC_MAP[document.getElementById('formAssoc').value].sport) || '줄넘기',
           format: document.getElementById('formFormat').value,
           startDate,
           endDate: endDate < startDate ? startDate : endDate,
@@ -2343,7 +2412,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `jumprope_competitions_${getKstNowParts().dateStr}.json`;
+        a.download = `jumprope_cube_competitions_${getKstNowParts().dateStr}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
