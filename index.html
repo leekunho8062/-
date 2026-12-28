@@ -277,7 +277,8 @@
         <!-- Status Filter Pills -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-touch pb-0.5 w-full sm:w-auto sm:flex-wrap" id="statusPills">
-            <button data-status="all" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer">전체</button>
+            <button data-status="active" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer">현재·예정</button>
+            <button data-status="all" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">전체</button>
             <button data-status="open" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">접수중</button>
             <button data-status="ongoing" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">대회 진행중</button>
             <button data-status="upcoming" class="status-pill whitespace-nowrap shrink-0 px-3 py-1.5 sm:py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">예정</button>
@@ -1057,7 +1058,7 @@
         search: '',
         assoc: 'all',
         format: 'all',
-        status: 'all',
+        status: 'active',
         sort: 'smart'
       },
       calYear: 2026,
@@ -1121,11 +1122,13 @@
     }
 
     function getCompStatus(comp, todayStr) {
-      const start = comp.startDate;
-      const end = comp.endDate || comp.startDate;
+      const start = comp.startDate || '';
+      const rawEnd = comp.endDate || start;
+      const end = rawEnd < start ? start : rawEnd;
+      if (!start) return 'upcoming';
       if (todayStr > end) return 'ended';
       if (todayStr >= start && todayStr <= end) return 'ongoing';
-      if (comp.regStart && comp.regEnd && todayStr >= comp.regStart && todayStr <= comp.regEnd) {
+      if (comp.regEnd && todayStr <= comp.regEnd && (!comp.regStart || todayStr >= comp.regStart)) {
         return 'open';
       }
       return 'upcoming';
@@ -1164,6 +1167,18 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '#';
+      const trimmed = raw.trim();
+      if (!trimmed) return '#';
+      try {
+        const parsed = new URL(trimmed);
+        return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '#';
+      } catch (e) {
+        return '#';
+      }
     }
 
     function showToast(msg, type = 'info') {
@@ -1219,6 +1234,7 @@
       const filtered = enriched.filter(c => {
         if (state.filters.assoc !== 'all' && c.association !== state.filters.assoc) return false;
         if (state.filters.format !== 'all' && c.format !== state.filters.format) return false;
+        if (state.filters.status === 'active' && c._status === 'ended') return false;
         if (state.filters.status === 'new' && !c._isNew) return false;
         if (state.filters.status === 'bookmarked' && !c._isBookmarked) return false;
         if (['open', 'ongoing', 'upcoming', 'ended'].includes(state.filters.status) && c._status !== state.filters.status) return false;
@@ -1350,8 +1366,8 @@
           </div>
         </div>
         <div class="mt-4 pt-3 border-t border-white/15 flex items-center gap-2">
-          <button type="button" onclick="openDetail('${escapeHtml(next.id)}')" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-bold cursor-pointer transition">상세 보기</button>
-          <a href="${escapeHtml(next.url || '#')}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
+          <button type="button" data-action="detail" data-id="${escapeHtml(next.id)}" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-bold cursor-pointer transition">상세 보기</button>
+          <a href="${escapeHtml(safeUrl(next.url))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1 transition">
             공식 페이지 <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
           </a>
         </div>`;
@@ -1463,7 +1479,7 @@
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 tabular-nums">${dday}</span>
                   ${newTag}
                 </div>
-                <button type="button" onclick="toggleBookmark('${escapeHtml(c.id)}')" class="p-1 rounded-lg hover:bg-slate-100 cursor-pointer" title="관심 대회 저장">
+                <button type="button" data-action="bookmark" data-id="${escapeHtml(c.id)}" class="p-1 rounded-lg hover:bg-slate-100 cursor-pointer" title="관심 대회 저장">
                   <i data-lucide="bookmark" class="w-4 h-4 ${c._isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}"></i>
                 </button>
               </div>
@@ -1473,7 +1489,7 @@
                 <span class="truncate">${escapeHtml(c._assocObj.name)}</span>
               </div>
 
-              <h3 class="text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-blue-600 transition" onclick="openDetail('${escapeHtml(c.id)}')">
+              <h3 class="text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-blue-600 transition" data-action="detail" data-id="${escapeHtml(c.id)}">
                 ${escapeHtml(c.title)}
               </h3>
 
@@ -1498,10 +1514,10 @@
             </div>
 
             <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button type="button" onclick="openDetail('${escapeHtml(c.id)}')" class="text-xs font-bold text-slate-700 hover:text-blue-600 cursor-pointer">
+              <button type="button" data-action="detail" data-id="${escapeHtml(c.id)}" class="text-xs font-bold text-slate-700 hover:text-blue-600 cursor-pointer">
                 상세 · 일정저장
               </button>
-              <a href="${escapeHtml(c.url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800">
+              <a href="${escapeHtml(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800">
                 공식 요강 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
               </a>
             </div>
@@ -1524,7 +1540,7 @@
               </div>
             </td>
             <td class="px-4 py-3 min-w-[220px]">
-              <button type="button" onclick="openDetail('${escapeHtml(c.id)}')" class="font-bold text-slate-900 hover:text-blue-600 text-left cursor-pointer">${escapeHtml(c.title)}</button>
+              <button type="button" data-action="detail" data-id="${escapeHtml(c.id)}" class="font-bold text-slate-900 hover:text-blue-600 text-left cursor-pointer">${escapeHtml(c.title)}</button>
             </td>
             <td class="px-4 py-3 whitespace-nowrap text-xs font-semibold" style="color:${c._assocObj.color}">${escapeHtml(c._assocObj.shortName)}</td>
             <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-700 tabular-nums">${formatDateRange(c.startDate, c.endDate)}</td>
@@ -1534,10 +1550,10 @@
               <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">${escapeHtml(c.format)}</span>
             </td>
             <td class="px-4 py-3 whitespace-nowrap text-right">
-              <button type="button" onclick="toggleBookmark('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg hover:bg-slate-200/70 cursor-pointer">
+              <button type="button" data-action="bookmark" data-id="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-slate-200/70 cursor-pointer">
                 <i data-lucide="bookmark" class="w-4 h-4 ${c._isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}"></i>
               </button>
-              <a href="${escapeHtml(c.url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-flex p-1.5 rounded-lg hover:bg-blue-50 text-blue-600" title="공식 페이지">
+              <a href="${escapeHtml(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer" class="inline-flex p-1.5 rounded-lg hover:bg-blue-50 text-blue-600" title="공식 페이지">
                 <i data-lucide="external-link" class="w-4 h-4"></i>
               </a>
             </td>
@@ -1584,7 +1600,7 @@
         const more = dayEvents.length > 2 ? `<div class="text-[10px] font-bold text-blue-600 pl-1">+${dayEvents.length - 2}건</div>` : '';
 
         cells.push(`
-          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="min-h-[72px] sm:min-h-[92px] text-left rounded-xl p-1.5 border transition cursor-pointer flex flex-col gap-1 ${isSelected ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-200' : isToday ? 'border-orange-400 bg-orange-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+          <button type="button" data-action="cal-day" data-date="${escapeHtml(dateStr)}" class="min-h-[72px] sm:min-h-[92px] text-left rounded-xl p-1.5 border transition cursor-pointer flex flex-col gap-1 ${isSelected ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-200' : isToday ? 'border-orange-400 bg-orange-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'}">
             <div class="flex items-center justify-between w-full">
               <span class="text-xs font-bold tabular-nums ${isToday ? 'bg-orange-500 text-white w-5 h-5 rounded-full inline-flex items-center justify-center' : dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-600' : 'text-slate-700'}">${d}</span>
               ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>` : ''}
@@ -1610,7 +1626,7 @@
         dayContainer.innerHTML = listToShow.map(c => {
           const meta = getStatusMeta(c._status);
           return `
-            <div onclick="openDetail('${escapeHtml(c.id)}')" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer transition">
+            <div data-action="detail" data-id="${escapeHtml(c.id)}" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer transition">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 mb-0.5">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">${meta.label}</span>
@@ -1642,10 +1658,10 @@
               <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(a.desc)}</p>
             </div>
             <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button type="button" onclick="filterByAssoc('${escapeHtml(a.id)}')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+              <button type="button" data-action="filter-assoc" data-id="${escapeHtml(a.id)}" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
                 이 협회 대회 보기
               </button>
-              <a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
+              <a href="${escapeHtml(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
                 공식 사이트 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
               </a>
             </div>
@@ -1752,7 +1768,7 @@
       }
 
       const linkEl = document.getElementById('detailOfficialLink');
-      linkEl.href = comp.url || assoc.url || '#';
+      linkEl.href = safeUrl(comp.url || assoc.url || '#');
 
       const bmBtn = document.getElementById('detailBookmarkBtn');
       bmBtn.innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 ${state.bookmarks.has(id) ? 'fill-rose-500 text-rose-500' : ''}"></i> ${state.bookmarks.has(id) ? '관심 대회 해제' : '관심 대회 저장'}`;
@@ -1813,8 +1829,8 @@
     function downloadIcs(comp) {
       const fmt = d => d.replace(/-/g, '');
       const start = fmt(comp.startDate);
-      const endDateObj = new Date((comp.endDate || comp.startDate) + 'T00:00:00+09:00');
-      endDateObj.setDate(endDateObj.getDate() + 1);
+      const endParts = (comp.endDate || comp.startDate).split('-').map(Number);
+      const endDateObj = new Date(Date.UTC(endParts[0], endParts[1] - 1, endParts[2] + 1));
       const end = endDateObj.toISOString().slice(0, 10).replace(/-/g, '');
       const assocName = (ASSOC_MAP[comp.association] || {}).name || comp.association;
       const ics = [
@@ -2067,7 +2083,7 @@
       document.getElementById('sortSelect').addEventListener('change', e => { state.filters.sort = e.target.value; renderAll(); });
 
       const resetAllFilters = () => {
-        state.filters = { search: '', assoc: 'all', format: 'all', status: 'all', sort: 'smart' };
+        state.filters = { search: '', assoc: 'all', format: 'all', status: 'active', sort: 'smart' };
         searchInput.value = '';
         clearSearchBtn.classList.add('hidden');
         assocFilter.value = 'all';
@@ -2278,6 +2294,17 @@
         state.syncLogs = [];
         safeSave(STORAGE_KEYS.syncLogs, []);
         renderSyncLogs();
+      });
+
+      // Delegated click handler (prevents inline onclick XSS)
+      document.addEventListener('click', e => {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const action = el.dataset.action;
+        if (action === 'detail') openDetail(el.dataset.id);
+        else if (action === 'bookmark') toggleBookmark(el.dataset.id);
+        else if (action === 'cal-day') selectCalendarDay(el.dataset.date);
+        else if (action === 'filter-assoc') filterByAssoc(el.dataset.id);
       });
 
       // ESC closes modals

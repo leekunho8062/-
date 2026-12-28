@@ -8,9 +8,10 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import urljoin
@@ -69,13 +70,19 @@ def has_comp_keyword(text: str) -> bool:
     return any(k in low for k in COMP_KEYWORDS)
 
 
+def _valid_date_str(y: int, mo: int, d: int) -> str:
+    try:
+        return date(y, mo, d).isoformat()
+    except ValueError:
+        return ""
+
+
 def extract_date(text: str) -> str:
-    """텍스트에서 YYYY-MM-DD, YYYY. M. D, 영문 월/일 형식 날짜 추출"""
+    """텍스트에서 YYYY-MM-DD, YYYY. M. D, 영문 월/일 형식의 유효한 달력 날짜 추출"""
     m = re.search(r"(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})", text)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if 1 <= mo <= 12 and 1 <= d <= 31:
-            return f"{y:04d}-{mo:02d}-{d:02d}"
+        return _valid_date_str(y, mo, d)
 
     # 예: 30 April 2027 / 27 June 2027
     m_en1 = re.search(
@@ -85,7 +92,7 @@ def extract_date(text: str) -> str:
     )
     if m_en1:
         d, mo_s, y = int(m_en1.group(1)), m_en1.group(2).lower(), int(m_en1.group(3))
-        return f"{y:04d}-{MONTH_MAP[mo_s]:02d}-{d:02d}"
+        return _valid_date_str(y, MONTH_MAP[mo_s], d)
 
     # 예: April 30, 2027
     m_en2 = re.search(
@@ -95,7 +102,7 @@ def extract_date(text: str) -> str:
     )
     if m_en2:
         mo_s, d, y = m_en2.group(1).lower(), int(m_en2.group(2)), int(m_en2.group(3))
-        return f"{y:04d}-{MONTH_MAP[mo_s]:02d}-{d:02d}"
+        return _valid_date_str(y, MONTH_MAP[mo_s], d)
 
     return ""
 
@@ -287,7 +294,8 @@ def merge(existing: List[Dict], incoming: List[Dict]) -> tuple[List[Dict], int]:
         key = f"{item.get('title', '').strip()}|{item.get('startDate', '').strip()}"
         if key in seen:
             continue
-        item["id"] = f"auto-{item['association'].lower()}-{item['startDate']}-{len(existing) + added}"
+        digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
+        item["id"] = f"auto-{item['association'].lower()}-{item['startDate']}-{digest}"
         existing.append(item)
         seen.add(key)
         added += 1
